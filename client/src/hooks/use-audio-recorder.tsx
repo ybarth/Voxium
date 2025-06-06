@@ -49,44 +49,93 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
 
   const startRecording = useCallback(async () => {
     try {
+      console.log('Starting audio recording...');
+      
+      // Check if media devices are supported
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Media devices not supported in this browser');
+      }
+
+      // Request microphone access with simpler constraints first
       const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        } 
+        audio: true
       });
       
+      console.log('Got media stream:', stream);
       streamRef.current = stream;
 
+      // Check if stream has audio tracks
+      const audioTracks = stream.getAudioTracks();
+      if (audioTracks.length === 0) {
+        throw new Error('No audio tracks found in media stream');
+      }
+      console.log('Audio tracks:', audioTracks);
+
       // Set up audio analysis
-      audioContextRef.current = new AudioContext();
-      const source = audioContextRef.current.createMediaStreamSource(stream);
-      analyserRef.current = audioContextRef.current.createAnalyser();
-      analyserRef.current.fftSize = 256;
-      source.connect(analyserRef.current);
+      try {
+        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+        console.log('Audio context created:', audioContextRef.current.state);
+        
+        if (audioContextRef.current.state === 'suspended') {
+          await audioContextRef.current.resume();
+        }
+        
+        const source = audioContextRef.current.createMediaStreamSource(stream);
+        analyserRef.current = audioContextRef.current.createAnalyser();
+        analyserRef.current.fftSize = 256;
+        source.connect(analyserRef.current);
+        console.log('Audio analysis setup complete');
+      } catch (audioError) {
+        console.warn('Audio analysis setup failed:', audioError);
+        // Continue without audio visualization
+      }
+
+      // Determine supported MIME type
+      let mimeType = 'audio/webm;codecs=opus';
+      const supportedTypes = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/wav'
+      ];
+      
+      for (const type of supportedTypes) {
+        if (MediaRecorder.isTypeSupported(type)) {
+          mimeType = type;
+          break;
+        }
+      }
+      console.log('Using MIME type:', mimeType);
 
       // Set up media recorder
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus'
-      });
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
+      console.log('Media recorder created:', mediaRecorder.state);
       
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
       mediaRecorder.ondataavailable = (event) => {
+        console.log('Data available:', event.data.size, 'bytes');
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        console.log('Recording stopped, creating blob from', audioChunksRef.current.length, 'chunks');
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        console.log('Created blob:', blob.size, 'bytes');
         setAudioBlob(blob);
+      };
+
+      mediaRecorder.onerror = (event) => {
+        console.error('MediaRecorder error:', event);
       };
 
       // Start recording
       mediaRecorder.start(1000); // Collect data every second
+      console.log('Recording started, state:', mediaRecorder.state);
+      
       setIsRecording(true);
       setIsPaused(false);
       startTimeRef.current = Date.now();
@@ -95,8 +144,11 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
       
       // Start audio level monitoring
       updateAudioLevel();
+      console.log('Audio recording initialization complete');
     } catch (error) {
       console.error('Error starting recording:', error);
+      setIsRecording(false);
+      setIsPaused(false);
       throw error;
     }
   }, [updateAudioLevel]);

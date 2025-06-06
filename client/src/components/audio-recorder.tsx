@@ -18,6 +18,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     segments: AudioSegment[];
   } | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const {
@@ -62,6 +63,21 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       });
     } finally {
       setIsTranscribing(false);
+    }
+  };
+
+  const handleStartRecording = async () => {
+    try {
+      setRecordingError(null);
+      await startRecording();
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      setRecordingError(error instanceof Error ? error.message : 'Failed to start recording');
+      toast({
+        title: "Recording Failed",
+        description: "Could not access microphone. Please check permissions and try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -120,13 +136,20 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         </div>
       </div>
 
+      {/* Error Display */}
+      {recordingError && (
+        <div className="mb-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-sm text-destructive">
+          {recordingError}
+        </div>
+      )}
+
       {/* Recording Controls */}
       <div className="flex items-center justify-center space-x-4 mb-4">
         {!isRecording && !transcription ? (
           <Button
             size="lg"
             className="w-12 h-12 rounded-full bg-red-500 hover:bg-red-600"
-            onClick={startRecording}
+            onClick={handleStartRecording}
             disabled={disabled}
           >
             <Mic className="w-5 h-5" />

@@ -254,7 +254,8 @@ export class ChunkAnalyzer {
                 text: sentence.trim(),
                 startTime: Math.round(segment.startTime + idx * timePerSentence),
                 endTime: Math.round(segment.startTime + (idx + 1) * timePerSentence),
-                confidence: Math.max(40, segment.confidence - 5) // Slight reduction for split segments
+                confidence: Math.max(40, segment.confidence - 5), // Slight reduction for split segments
+                order: segment.order || 0
               });
             }
           });

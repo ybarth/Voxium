@@ -63,9 +63,9 @@ export default function LiveAudioVisualization({ segments }: LiveAudioVisualizat
       case 'forced_length':
         return 'Maximum length reached';
       case 'ml_boundary':
-        return `ML phrase boundary (${(mlPrediction?.boundaryProbability * 100 || 0).toFixed(0)}% confidence)`;
+        return `ML phrase boundary (${((mlPrediction?.boundaryProbability || 0) * 100).toFixed(0)}% confidence)`;
       case 'semantic_break':
-        return `Semantic break (${(mlPrediction?.semanticImportance * 100 || 0).toFixed(0)}% importance)`;
+        return `Semantic break (${((mlPrediction?.semanticImportance || 0) * 100).toFixed(0)}% importance)`;
       default:
         return 'Voice activity detected';
     }

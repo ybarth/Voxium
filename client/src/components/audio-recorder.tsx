@@ -45,6 +45,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [recordingError, setRecordingError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [inputMode, setInputMode] = useState<'record' | 'upload'>('record');
+  const [allSegments, setAllSegments] = useState<AudioSegment[]>([]);
+  const [combinedText, setCombinedText] = useState("");
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -67,9 +69,26 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       }
 
       const result = await response.json();
+      
+      // Append new transcription to existing text
+      const newText = result.text;
+      const newSegments = result.segments || [];
+      
+      // Update segments with proper ordering
+      const updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
+        ...seg,
+        order: allSegments.length + index
+      }))];
+      
+      setAllSegments(updatedSegments);
+      
+      // Combine all text with proper spacing
+      const appendedText = combinedText ? `${combinedText} ${newText}` : newText;
+      setCombinedText(appendedText);
+      
       setTranscription({
-        text: result.text,
-        segments: result.segments || []
+        text: appendedText,
+        segments: updatedSegments
       });
     } catch (error) {
       console.error('Transcription error:', error);
@@ -81,7 +100,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
   const handleStartRecording = async () => {
     setRecordingError(null);
-    setTranscription(null);
+    // Don't clear transcription - allow appending
     try {
       await startRecording();
     } catch (error) {
@@ -128,16 +147,20 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const handleSendMessage = () => {
     if (transcription) {
       onSendMessage(transcription.text, transcription.segments);
-      setTranscription(null);
-      setSelectedFile(null);
-      resetRecording();
+      handleClearAll();
     }
   };
 
-  const handleDiscardRecording = () => {
+  const handleClearAll = () => {
     setTranscription(null);
+    setAllSegments([]);
+    setCombinedText("");
     setSelectedFile(null);
     resetRecording();
+  };
+
+  const handleDiscardRecording = () => {
+    handleClearAll();
   };
 
   return (
@@ -380,8 +403,22 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             ? 'min-h-[40px] max-h-[30vh] overflow-y-auto' 
             : 'min-h-[60px]'
         }`}>
-          <div className="text-xs text-muted-foreground mb-1">
-            {isTranscribing ? "Transcribing..." : transcription ? "Transcription" : "Transcription will appear here"}
+          <div className="flex items-center justify-between mb-1">
+            <div className="text-xs text-muted-foreground">
+              {isTranscribing ? "Transcribing..." : 
+               transcription ? `Transcription (${allSegments.length} segments)` : 
+               "Transcription will appear here"}
+            </div>
+            {transcription && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearAll}
+                className="h-6 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                Clear All
+              </Button>
+            )}
           </div>
           {isTranscribing ? (
             <div className="space-y-2">

@@ -69,9 +69,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No audio file provided" });
       }
 
+      console.log('Received audio file:', req.file.originalname, req.file.size, 'bytes', req.file.mimetype);
+
+      // Convert buffer to a stream and create a file-like object
+      const { Readable } = require('stream');
+      const audioStream = Readable.from(req.file.buffer);
+      audioStream.path = req.file.originalname || 'recording.webm';
+
+      console.log('Created audio stream for file:', audioStream.path);
+
       // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
       const transcription = await openai.audio.transcriptions.create({
-        file: req.file,
+        file: audioStream,
         model: "whisper-1",
         response_format: "verbose_json",
         timestamp_granularities: ["word"]

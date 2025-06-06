@@ -225,13 +225,10 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
           // Check for phrase boundary conditions
           const boundary = detectPhraseBoundary(currentTone, toneHistoryRef.current.slice(0, -1), silenceDuration);
           
-          // ML-enhanced boundary detection
-          const mlBoundaryThreshold = 0.7; // High confidence threshold
-          const mlSemanticThreshold = 0.6; // Semantic importance threshold
-          
-          const isMLPhraseBoundary = mlPrediction.boundaryProbability > mlBoundaryThreshold;
-          const isMLSentenceBoundary = mlPrediction.sentenceProbability > mlBoundaryThreshold;
-          const isSemanticBreak = mlPrediction.semanticImportance > mlSemanticThreshold;
+          // ML-enhanced boundary detection using dynamic thresholds
+          const isMLPhraseBoundary = mlPrediction.boundaryProbability > thresholds.mlBoundaryThreshold;
+          const isMLSentenceBoundary = mlPrediction.sentenceProbability > thresholds.mlBoundaryThreshold;
+          const isSemanticBreak = mlPrediction.semanticImportance > thresholds.mlSemanticThreshold;
           
           // Force segment break on various conditions
           const segmentDuration = currentTime - currentSegmentRef.current.startTime;
@@ -505,6 +502,20 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
     toneHistoryRef.current = [];
   }, []);
 
+  // Retroactive sensitivity application function
+  const applyRetroactiveSensitivity = useCallback((segments: any[]) => {
+    if (!chunkAnalyzerRef.current) {
+      chunkAnalyzerRef.current = new ChunkAnalyzer();
+    }
+    return chunkAnalyzerRef.current.reanalyzeSegments(segments, sensitivity);
+  }, [sensitivity]);
+
+  // Apply live sensitivity filtering
+  const filteredLiveSegments = useCallback(() => {
+    if (!chunkAnalyzerRef.current) return liveSegments;
+    return chunkAnalyzerRef.current.applyLiveSensitivity(liveSegments, sensitivity);
+  }, [liveSegments, sensitivity]);
+
   return {
     isRecording,
     isPaused,
@@ -516,6 +527,9 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
     resumeRecording,
     audioBlob,
     resetRecording,
-    liveSegments,
+    liveSegments: filteredLiveSegments(),
+    sensitivity,
+    setSensitivity,
+    applyRetroactiveSensitivity,
   };
 }

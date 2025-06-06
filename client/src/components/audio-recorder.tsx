@@ -7,6 +7,7 @@ import useAudioRecorder from "@/hooks/use-audio-recorder";
 import { Mic, Square, Pause, Play, Upload } from "lucide-react";
 import type { AudioSegment } from "@shared/schema";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
+import SensitivitySlider from "@/components/sensitivity-slider";
 
 interface AudioRecorderProps {
   onSendMessage: (content: string, audioSegments?: AudioSegment[]) => void;
@@ -33,8 +34,27 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     resumeRecording,
     audioBlob,
     resetRecording,
-    liveSegments
+    liveSegments,
+    sensitivity,
+    setSensitivity,
+    applyRetroactiveSensitivity
   } = useAudioRecorder();
+
+  // Retroactive reanalysis function for existing transcriptions
+  const handleReanalyzeTranscription = async () => {
+    if (!transcription?.segments) return;
+    
+    const reanalyzedSegments = applyRetroactiveSensitivity(transcription.segments);
+    setTranscription({
+      text: reanalyzedSegments.map(seg => seg.text).join(' '),
+      segments: reanalyzedSegments
+    });
+    
+    toast({
+      title: "Transcription Reanalyzed",
+      description: `Applied ${sensitivity}% sensitivity to existing chunks`
+    });
+  };
 
   const transcribeAudio = async (blob: Blob) => {
     console.log('Starting transcription for blob:', blob.size, 'bytes');
@@ -153,6 +173,18 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           {recordingError}
         </div>
       )}
+
+      {/* Sensitivity Slider */}
+      <div className="mb-4">
+        <SensitivitySlider
+          value={sensitivity}
+          onChange={setSensitivity}
+          onReanalyze={transcription ? handleReanalyzeTranscription : undefined}
+          disabled={disabled || isRecording}
+          showReanalyze={!!transcription}
+          vertical={false}
+        />
+      </div>
 
       {/* Recording Controls */}
       <div className="flex items-center justify-center space-x-4 mb-4">

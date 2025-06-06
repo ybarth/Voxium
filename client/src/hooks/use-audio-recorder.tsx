@@ -1,6 +1,15 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { getAudioLevel } from "@/lib/audio-utils";
 
+interface LiveAudioSegment {
+  id: string;
+  startTime: number;
+  endTime?: number;
+  averageLevel: number;
+  estimatedConfidence: number;
+  isActive: boolean;
+}
+
 interface UseAudioRecorderReturn {
   isRecording: boolean;
   isPaused: boolean;
@@ -12,6 +21,7 @@ interface UseAudioRecorderReturn {
   resumeRecording: () => void;
   audioBlob: Blob | null;
   resetRecording: () => void;
+  liveSegments: LiveAudioSegment[];
 }
 
 export default function useAudioRecorder(): UseAudioRecorderReturn {
@@ -20,6 +30,7 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   const [audioLevel, setAudioLevel] = useState(0);
   const [duration, setDuration] = useState(0);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [liveSegments, setLiveSegments] = useState<LiveAudioSegment[]>([]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -29,6 +40,12 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   const startTimeRef = useRef<number>(0);
   const pausedDurationRef = useRef<number>(0);
   const audioChunksRef = useRef<Blob[]>([]);
+  
+  // Live segment tracking
+  const currentSegmentRef = useRef<LiveAudioSegment | null>(null);
+  const lastVoiceActivityRef = useRef<number>(0);
+  const silenceThresholdRef = useRef<number>(500); // 500ms of silence to end segment
+  const voiceThresholdRef = useRef<number>(15); // Minimum audio level to consider as voice
 
   // Use useEffect for timer updates instead of callback dependencies
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -62,6 +79,53 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
     if (analyserRef.current && isRecording && !isPaused) {
       const level = getAudioLevel(analyserRef.current);
       setAudioLevel(level);
+      
+      // Live segment tracking based on audio level
+      const currentTime = Date.now();
+      const isVoiceActive = level > voiceThresholdRef.current;
+      
+      if (isVoiceActive) {
+        lastVoiceActivityRef.current = currentTime;
+        
+        // Start new segment if none exists
+        if (!currentSegmentRef.current) {
+          const newSegment: LiveAudioSegment = {
+            id: `segment_${currentTime}`,
+            startTime: currentTime,
+            averageLevel: level,
+            estimatedConfidence: Math.min(95, Math.max(50, level * 1.2)), // Estimate confidence from audio level
+            isActive: true
+          };
+          currentSegmentRef.current = newSegment;
+          setLiveSegments(prev => [...prev, newSegment]);
+        } else {
+          // Update current segment
+          const updatedLevel = (currentSegmentRef.current.averageLevel + level) / 2;
+          const updatedConfidence = Math.min(95, Math.max(50, updatedLevel * 1.2));
+          
+          currentSegmentRef.current.averageLevel = updatedLevel;
+          currentSegmentRef.current.estimatedConfidence = updatedConfidence;
+          
+          setLiveSegments(prev => prev.map(seg => 
+            seg.id === currentSegmentRef.current!.id 
+              ? { ...seg, averageLevel: updatedLevel, estimatedConfidence: updatedConfidence }
+              : seg
+          ));
+        }
+      } else if (currentSegmentRef.current && 
+                 currentTime - lastVoiceActivityRef.current > silenceThresholdRef.current) {
+        // End current segment due to silence
+        currentSegmentRef.current.endTime = currentTime;
+        currentSegmentRef.current.isActive = false;
+        
+        setLiveSegments(prev => prev.map(seg => 
+          seg.id === currentSegmentRef.current!.id 
+            ? { ...seg, endTime: currentTime, isActive: false }
+            : seg
+        ));
+        
+        currentSegmentRef.current = null;
+      }
     }
     
     // Continue animation loop if recording
@@ -239,8 +303,11 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
     setAudioBlob(null);
     setDuration(0);
     setAudioLevel(0);
+    setLiveSegments([]);
     audioChunksRef.current = [];
     pausedDurationRef.current = 0;
+    currentSegmentRef.current = null;
+    lastVoiceActivityRef.current = 0;
   }, []);
 
   return {
@@ -254,5 +321,6 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
     resumeRecording,
     audioBlob,
     resetRecording,
+    liveSegments,
   };
 }

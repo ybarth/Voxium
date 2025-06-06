@@ -31,7 +31,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     pauseRecording,
     resumeRecording,
     audioBlob,
-    resetRecording
+    resetRecording,
+    liveSegments
   } = useAudioRecorder();
 
   const transcribeAudio = async (blob: Blob) => {
@@ -204,10 +205,44 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         )}
       </div>
 
-      {/* Live Audio Visualization */}
+      {/* Live Audio Visualization with Real-time Colored Blocks */}
       {isRecording && (
-        <Card className="h-12 bg-white p-2 mb-3">
-          <div className="flex items-end justify-center space-x-1 h-full">
+        <Card className="min-h-12 bg-card p-3 mb-3">
+          <div className="flex flex-wrap gap-1 min-h-[32px] items-center">
+            {liveSegments.length === 0 ? (
+              <div className="flex items-center justify-center w-full h-8 text-xs text-muted-foreground">
+                Start speaking to see live segments...
+              </div>
+            ) : (
+              liveSegments.map((segment) => {
+                const getConfidenceColor = (confidence: number) => {
+                  if (confidence >= 85) return 'bg-confidence-high text-green-800';
+                  if (confidence >= 70) return 'bg-confidence-medium text-blue-800';
+                  return 'bg-confidence-low text-red-800';
+                };
+                
+                const segmentWidth = Math.max(20, Math.min(120, segment.averageLevel * 2));
+                
+                return (
+                  <div
+                    key={segment.id}
+                    className={`inline-block px-2 py-1 text-xs rounded transition-all duration-200 ${
+                      getConfidenceColor(segment.estimatedConfidence)
+                    } ${segment.isActive ? 'animate-pulse' : ''}`}
+                    style={{ 
+                      minWidth: `${segmentWidth}px`,
+                      opacity: segment.isActive ? 1 : 0.8
+                    }}
+                  >
+                    {segment.isActive ? '●' : `${Math.round(segment.estimatedConfidence)}%`}
+                  </div>
+                );
+              })
+            )}
+          </div>
+          
+          {/* Audio level indicator */}
+          <div className="flex items-end justify-center space-x-1 h-6 mt-2">
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
@@ -215,7 +250,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   audioLevel > i * 12.5 ? 'bg-primary' : 'bg-muted'
                 }`}
                 style={{
-                  height: `${Math.max(8, (audioLevel > i * 12.5 ? audioLevel / 8 : 1) * 24)}px`
+                  height: `${Math.max(4, (audioLevel > i * 12.5 ? audioLevel / 8 : 1) * 16)}px`
                 }}
               />
             ))}

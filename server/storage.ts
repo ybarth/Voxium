@@ -12,6 +12,8 @@ import {
   type InsertAudioSegment,
   type InsertCanvasArtifact,
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Conversations
@@ -33,110 +35,96 @@ export interface IStorage {
   updateCanvasArtifact(id: number, content: string, metadata?: Record<string, any>): Promise<CanvasArtifact>;
 }
 
-export class MemStorage implements IStorage {
-  private conversations: Map<number, Conversation> = new Map();
-  private messages: Map<number, Message> = new Map();
-  private audioSegments: Map<number, AudioSegment> = new Map();
-  private canvasArtifacts: Map<number, CanvasArtifact> = new Map();
-  
-  private conversationIdCounter = 1;
-  private messageIdCounter = 1;
-  private audioSegmentIdCounter = 1;
-  private canvasArtifactIdCounter = 1;
-
-  // Conversations
-  async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
-    const id = this.conversationIdCounter++;
-    const conversation: Conversation = {
-      ...insertConversation,
-      id,
-      createdAt: new Date(),
-    };
-    this.conversations.set(id, conversation);
-    return conversation;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getConversation(id: number): Promise<Conversation | undefined> {
-    return this.conversations.get(id);
+    const [conversation] = await db.select().from(conversations).where(eq(conversations.id, id));
+    return conversation || undefined;
   }
 
   async getConversations(): Promise<Conversation[]> {
-    return Array.from(this.conversations.values()).sort((a, b) => 
-      b.createdAt.getTime() - a.createdAt.getTime()
-    );
+    return await db.select().from(conversations).orderBy(conversations.createdAt);
   }
 
-  // Messages
+  async createConversation(insertConversation: InsertConversation): Promise<Conversation> {
+    const [conversation] = await db
+      .insert(conversations)
+      .values(insertConversation)
+      .returning();
+    return conversation;
+  }
+
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
-    const id = this.messageIdCounter++;
-    const message: Message = {
-      ...insertMessage,
-      id,
-      createdAt: new Date(),
-    };
-    this.messages.set(id, message);
+    const [message] = await db
+      .insert(messages)
+      .values({
+        ...insertMessage,
+        audioData: insertMessage.audioData || null,
+        canvasData: insertMessage.canvasData || null,
+      })
+      .returning();
     return message;
   }
 
   async getMessages(conversationId: number): Promise<Message[]> {
-    return Array.from(this.messages.values())
-      .filter(msg => msg.conversationId === conversationId)
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    return await db
+      .select()
+      .from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt);
   }
 
-  // Audio segments
   async createAudioSegment(insertSegment: InsertAudioSegment): Promise<AudioSegment> {
-    const id = this.audioSegmentIdCounter++;
-    const segment: AudioSegment = {
-      ...insertSegment,
-      id,
-    };
-    this.audioSegments.set(id, segment);
+    const [segment] = await db
+      .insert(audioSegments)
+      .values(insertSegment)
+      .returning();
     return segment;
   }
 
   async getAudioSegments(messageId: number): Promise<AudioSegment[]> {
-    return Array.from(this.audioSegments.values())
-      .filter(segment => segment.messageId === messageId)
-      .sort((a, b) => a.order - b.order);
+    return await db
+      .select()
+      .from(audioSegments)
+      .where(eq(audioSegments.messageId, messageId))
+      .orderBy(audioSegments.order);
   }
 
-  // Canvas artifacts
   async createCanvasArtifact(insertArtifact: InsertCanvasArtifact): Promise<CanvasArtifact> {
-    const id = this.canvasArtifactIdCounter++;
-    const now = new Date();
-    const artifact: CanvasArtifact = {
-      ...insertArtifact,
-      id,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.canvasArtifacts.set(id, artifact);
+    const [artifact] = await db
+      .insert(canvasArtifacts)
+      .values({
+        ...insertArtifact,
+        metadata: insertArtifact.metadata || null,
+      })
+      .returning();
     return artifact;
   }
 
   async getCanvasArtifacts(conversationId: number): Promise<CanvasArtifact[]> {
-    return Array.from(this.canvasArtifacts.values())
-      .filter(artifact => artifact.conversationId === conversationId)
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+    return await db
+      .select()
+      .from(canvasArtifacts)
+      .where(eq(canvasArtifacts.conversationId, conversationId))
+      .orderBy(canvasArtifacts.updatedAt);
   }
 
   async updateCanvasArtifact(id: number, content: string, metadata?: Record<string, any>): Promise<CanvasArtifact> {
-    const artifact = this.canvasArtifacts.get(id);
+    const [artifact] = await db
+      .update(canvasArtifacts)
+      .set({
+        content,
+        metadata: metadata || null,
+        updatedAt: new Date(),
+      })
+      .where(eq(canvasArtifacts.id, id))
+      .returning();
+
     if (!artifact) {
       throw new Error("Canvas artifact not found");
     }
-    
-    const updated: CanvasArtifact = {
-      ...artifact,
-      content,
-      metadata: metadata || artifact.metadata,
-      updatedAt: new Date(),
-    };
-    
-    this.canvasArtifacts.set(id, updated);
-    return updated;
+
+    return artifact;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

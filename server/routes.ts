@@ -5,7 +5,7 @@ import { join } from "path";
 import { storage } from "./storage";
 import OpenAI from "openai";
 import multer from "multer";
-import { ElevenLabsApi } from "elevenlabs";
+
 import { 
   transcribeAudioSchema, 
   sendMessageSchema, 
@@ -18,7 +18,7 @@ const openai = new OpenAI({
 });
 
 const elevenlabs = new ElevenLabs({
-  apiKey: process.env.ELEVENLABS_API_KEY
+  apiKey: process.env.ELEVENLABS_API_KEY || ""
 });
 
 // Configure multer for audio file uploads

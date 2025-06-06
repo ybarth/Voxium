@@ -197,11 +197,11 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose }: Tex
   const currentSegment = segments[currentSegmentIndex];
 
   return (
-    <Card className="p-4 bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200">
-      <div className="flex items-center justify-between mb-4">
+    <Card className="p-3 bg-gradient-to-br from-blue-50 to-purple-50 border-blue-200">
+      <div className="flex items-center justify-between mb-3">
         <div className="flex items-center space-x-2">
-          <Volume2 className="w-5 h-5 text-blue-600" />
-          <h3 className="text-lg font-semibold text-gray-900">Text-to-Speech Player</h3>
+          <Volume2 className="w-4 h-4 text-blue-600" />
+          <h3 className="text-sm font-medium text-gray-900">Text-to-Speech</h3>
           <Badge variant="secondary" className="text-xs">
             {currentSegmentIndex + 1} / {segments.length}
           </Badge>

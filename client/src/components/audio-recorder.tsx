@@ -365,15 +365,21 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
         {/* Text-to-Speech Player - Above transcription */}
         {transcription && transcription.segments && transcription.segments.length > 0 && (
-          <TextToSpeechPlayer
-            segments={transcription.segments}
-            isVisible={true}
-            onClose={() => {}}
-          />
+          <div className="mb-4 max-h-[40vh] overflow-y-auto">
+            <TextToSpeechPlayer
+              segments={transcription.segments}
+              isVisible={true}
+              onClose={() => {}}
+            />
+          </div>
         )}
 
         {/* Transcription Preview - Common for both tabs */}
-        <Card className="bg-white p-3 min-h-[60px]">
+        <Card className={`bg-white p-3 transition-all duration-300 ${
+          transcription && transcription.segments && transcription.segments.length > 0 
+            ? 'min-h-[40px] max-h-[30vh] overflow-y-auto' 
+            : 'min-h-[60px]'
+        }`}>
           <div className="text-xs text-muted-foreground mb-1">
             {isTranscribing ? "Transcribing..." : transcription ? "Transcription" : "Transcription will appear here"}
           </div>

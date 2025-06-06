@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
-import { Mic, Square, Pause, Play, Upload } from "lucide-react";
+import { Mic, Square, Pause, Play, Upload, FileAudio } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AudioSegment } from "@shared/schema";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
 import SensitivitySlider from "@/components/sensitivity-slider";
+import FileUpload from "@/components/file-upload";
 
 interface AudioRecorderProps {
   onSendMessage: (content: string, audioSegments?: AudioSegment[]) => void;
@@ -21,6 +23,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   } | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [recordingError, setRecordingError] = useState<string | null>(null);
+  const [inputMode, setInputMode] = useState<'record' | 'upload'>('record');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { toast } = useToast();
 
   const {
@@ -56,12 +60,27 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     });
   };
 
-  const transcribeAudio = async (blob: Blob) => {
+  // Handle file upload selection
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file);
+    setRecordingError(null);
+    // Reset any existing transcription when new file is selected
+    setTranscription(null);
+  };
+
+  // Transcribe uploaded file
+  const transcribeUploadedFile = async () => {
+    if (!selectedFile) return;
+    
+    await transcribeAudio(selectedFile, selectedFile.name);
+  };
+
+  const transcribeAudio = async (blob: Blob, filename?: string) => {
     console.log('Starting transcription for blob:', blob.size, 'bytes');
     setIsTranscribing(true);
     try {
       const formData = new FormData();
-      formData.append('audio', blob, 'recording.webm');
+      formData.append('audio', blob, filename || 'recording.webm');
 
       console.log('Sending transcription request...');
       const response = await fetch('/api/transcribe', {
@@ -139,52 +158,67 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   };
 
   return (
-    <Card className="bg-muted/50 p-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <Mic className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium">Voice Recording</span>
-          <span className="text-xs text-muted-foreground">
-            {isRecording 
-              ? isPaused 
-                ? `Paused • ${formatDuration(duration)}`
-                : `Recording • ${formatDuration(duration)}`
-              : transcription 
-                ? "Ready to send"
-                : "Ready"
-            }
-          </span>
-        </div>
-        <div className="flex items-center space-x-2">
-          <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-            <div className="w-2 h-2 bg-confidence-high rounded-full"></div>
-            <span>High</span>
-            <div className="w-2 h-2 bg-confidence-medium rounded-full"></div>
-            <span>Med</span>
-            <div className="w-2 h-2 bg-confidence-low rounded-full"></div>
-            <span>Low</span>
-          </div>
-        </div>
-      </div>
+    <div className="space-y-4">
+      {/* Input Mode Tabs */}
+      <Tabs value={inputMode} onValueChange={(value) => setInputMode(value as 'record' | 'upload')}>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="record" className="flex items-center space-x-2">
+            <Mic className="w-4 h-4" />
+            <span>Live Recording</span>
+          </TabsTrigger>
+          <TabsTrigger value="upload" className="flex items-center space-x-2">
+            <FileAudio className="w-4 h-4" />
+            <span>Upload Audio</span>
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Error Display */}
-      {recordingError && (
-        <div className="mb-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-sm text-destructive">
-          {recordingError}
-        </div>
-      )}
+        <TabsContent value="record" className="space-y-4">
+          <Card className="bg-muted/50 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center space-x-2">
+                <Mic className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">Voice Recording</span>
+                <span className="text-xs text-muted-foreground">
+                  {isRecording 
+                    ? isPaused 
+                      ? `Paused • ${formatDuration(duration)}`
+                      : `Recording • ${formatDuration(duration)}`
+                    : transcription 
+                      ? "Ready to send"
+                      : "Ready"
+                  }
+                </span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                  <div className="w-2 h-2 bg-confidence-high rounded-full"></div>
+                  <span>High</span>
+                  <div className="w-2 h-2 bg-confidence-medium rounded-full"></div>
+                  <span>Med</span>
+                  <div className="w-2 h-2 bg-confidence-low rounded-full"></div>
+                  <span>Low</span>
+                </div>
+              </div>
+            </div>
 
-      {/* Sensitivity Slider */}
-      <div className="mb-4">
-        <SensitivitySlider
-          value={sensitivity}
-          onChange={setSensitivity}
-          onReanalyze={transcription ? handleReanalyzeTranscription : undefined}
-          disabled={disabled || isRecording}
-          showReanalyze={!!transcription}
-          vertical={false}
-        />
-      </div>
+            {/* Error Display */}
+            {recordingError && (
+              <div className="mb-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-sm text-destructive">
+                {recordingError}
+              </div>
+            )}
+
+            {/* Sensitivity Slider */}
+            <div className="mb-4">
+              <SensitivitySlider
+                value={sensitivity}
+                onChange={setSensitivity}
+                onReanalyze={transcription ? handleReanalyzeTranscription : undefined}
+                disabled={disabled || isRecording}
+                showReanalyze={!!transcription}
+                vertical={false}
+              />
+            </div>
 
       {/* Recording Controls */}
       <div className="flex items-center justify-center space-x-4 mb-4">
@@ -359,7 +393,111 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             Transcription will appear here as you speak...
           </p>
         )}
-      </Card>
-    </Card>
+            </Card>
+          </TabsContent>
+
+        <TabsContent value="upload" className="space-y-4">
+          <Card className="bg-muted/50 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center space-x-2">
+                <FileAudio className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">Upload Audio</span>
+                <span className="text-xs text-muted-foreground">
+                  {selectedFile ? `File: ${selectedFile.name}` : "No file selected"}
+                </span>
+              </div>
+            </div>
+
+            {/* File Upload Component */}
+            <FileUpload
+              onFileSelect={handleFileSelect}
+              disabled={disabled || isTranscribing}
+            />
+
+            {/* Upload Controls */}
+            {selectedFile && !transcription && (
+              <div className="mt-4 flex justify-center">
+                <Button
+                  onClick={transcribeUploadedFile}
+                  disabled={disabled || isTranscribing}
+                  className="w-full max-w-xs"
+                >
+                  {isTranscribing ? (
+                    <>
+                      <Upload className="w-4 h-4 mr-2 animate-spin" />
+                      Transcribing...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Transcribe Audio File
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* Transcription Preview - Common for both tabs */}
+        <Card className="bg-white p-3 min-h-[60px]">
+          <div className="text-xs text-muted-foreground mb-1">
+            {isTranscribing ? "Transcribing..." : transcription ? "Transcription" : "Transcription will appear here"}
+          </div>
+          {isTranscribing ? (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+          ) : transcription ? (
+            <div className="space-y-2">
+              <p className="text-sm whitespace-pre-wrap">{transcription.text}</p>
+              {transcription.segments && transcription.segments.length > 0 && (
+                <div className="pt-2 border-t">
+                  <div className="text-xs text-muted-foreground mb-2">
+                    Audio Segments ({transcription.segments.length})
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {transcription.segments.map((segment) => (
+                      <div
+                        key={segment.id}
+                        className={`inline-block px-2 py-1 text-xs rounded ${
+                          segment.confidence >= 90 ? "bg-confidence-high text-white" :
+                          segment.confidence >= 75 ? "bg-confidence-medium text-white" :
+                          "bg-confidence-low text-gray-800"
+                        }`}
+                        title={`${segment.confidence}% confidence`}
+                      >
+                        {segment.text}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground italic">
+              {inputMode === 'record' 
+                ? "Transcription will appear here as you speak..."
+                : "Upload an audio file to see transcription here..."
+              }
+            </p>
+          )}
+        </Card>
+
+        {/* Send Message Button - Common for both tabs */}
+        {transcription && (
+          <div className="flex justify-end">
+            <Button
+              onClick={handleSendMessage}
+              disabled={disabled || isTranscribing}
+              className="min-w-[120px]"
+            >
+              Send Message
+            </Button>
+          </div>
+        )}
+      </Tabs>
+    </div>
   );
 }

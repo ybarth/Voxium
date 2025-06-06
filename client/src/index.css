@@ -3,60 +3,60 @@
 @tailwind utilities;
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 215 25% 12%; /* #202123 */
-  --muted: 210 11% 98%; /* #F7F7F8 */
-  --muted-foreground: 215 16% 47%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 215 25% 12%;
-  --card: 0 0% 100%;
-  --card-foreground: 215 25% 12%;
-  --border: 214 13% 90%;
-  --input: 214 13% 90%;
-  --primary: 159 90% 35%; /* #10A37F */
-  --primary-foreground: 210 100% 99%;
-  --secondary: 22 65% 57%; /* #CC785C */
-  --secondary-foreground: 210 100% 99%;
-  --accent: 210 11% 98%;
-  --accent-foreground: 215 25% 12%;
+  --background: 0 0% 8%; /* Black background */
+  --foreground: 0 0% 95%; /* Light text */
+  --muted: 0 0% 15%; /* Dark muted */
+  --muted-foreground: 0 0% 60%;
+  --popover: 0 0% 12%;
+  --popover-foreground: 0 0% 95%;
+  --card: 0 0% 12%; /* Dark cards */
+  --card-foreground: 0 0% 95%;
+  --border: 0 0% 20%; /* Dark borders */
+  --input: 0 0% 15%; /* Dark inputs */
+  --primary: 200 100% 50%; /* Electric blue #0099FF */
+  --primary-foreground: 0 0% 8%;
+  --secondary: 45 100% 60%; /* Gold #FFD700 */
+  --secondary-foreground: 0 0% 8%;
+  --accent: 0 0% 70%; /* Silver */
+  --accent-foreground: 0 0% 8%;
   --destructive: 0 84% 60%;
-  --destructive-foreground: 60 9% 98%;
-  --ring: 215 25% 12%;
+  --destructive-foreground: 0 0% 95%;
+  --ring: 200 100% 50%; /* Electric blue ring */
   --radius: 0.5rem;
   
   /* Custom colors for the app */
-  --app-bg: 210 11% 98%; /* #F7F7F8 */
-  --canvas-bg: 0 0% 100%; /* #FFFFFF */
-  --text-primary: 215 25% 12%; /* #202123 */
-  --confidence-high: 142 76% 73%; /* #4ADE80 */
-  --confidence-medium: 45 93% 67%; /* #FCD34D */
-  --confidence-low: 0 84% 69%; /* #F87171 */
+  --app-bg: 0 0% 8%; /* Black background */
+  --canvas-bg: 0 0% 6%; /* Darker black for canvas */
+  --text-primary: 0 0% 95%; /* Light text */
+  --confidence-high: 120 100% 40%; /* Electric green */
+  --confidence-medium: 200 100% 50%; /* Electric blue */
+  --confidence-low: 0 100% 50%; /* Electric red */
 }
 
 .dark {
-  --background: 240 10% 4%;
-  --foreground: 0 0% 98%;
-  --muted: 240 4% 16%;
-  --muted-foreground: 240 5% 65%;
-  --popover: 240 10% 4%;
-  --popover-foreground: 0 0% 98%;
-  --card: 240 10% 4%;
-  --card-foreground: 0 0% 98%;
-  --border: 240 4% 16%;
-  --input: 240 4% 16%;
-  --primary: 159 90% 35%;
-  --primary-foreground: 210 100% 99%;
-  --secondary: 22 65% 57%;
-  --secondary-foreground: 210 100% 99%;
-  --accent: 240 4% 16%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 63% 31%;
-  --destructive-foreground: 0 0% 98%;
-  --ring: 240 5% 84%;
+  --background: 0 0% 8%; /* Black background */
+  --foreground: 0 0% 95%; /* Light text */
+  --muted: 0 0% 15%; /* Dark muted */
+  --muted-foreground: 0 0% 60%;
+  --popover: 0 0% 12%;
+  --popover-foreground: 0 0% 95%;
+  --card: 0 0% 12%; /* Dark cards */
+  --card-foreground: 0 0% 95%;
+  --border: 0 0% 20%; /* Dark borders */
+  --input: 0 0% 15%; /* Dark inputs */
+  --primary: 200 100% 50%; /* Electric blue */
+  --primary-foreground: 0 0% 8%;
+  --secondary: 45 100% 60%; /* Gold */
+  --secondary-foreground: 0 0% 8%;
+  --accent: 0 0% 70%; /* Silver */
+  --accent-foreground: 0 0% 8%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 95%;
+  --ring: 200 100% 50%; /* Electric blue ring */
   
-  --app-bg: 240 10% 4%;
-  --canvas-bg: 240 10% 4%;
-  --text-primary: 0 0% 98%;
+  --app-bg: 0 0% 8%; /* Black background */
+  --canvas-bg: 0 0% 6%; /* Darker black for canvas */
+  --text-primary: 0 0% 95%; /* Light text */
 }
 
 @layer base {

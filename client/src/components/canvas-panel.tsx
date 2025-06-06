@@ -25,11 +25,11 @@ export default function CanvasPanel({ conversationId }: CanvasPanelProps) {
   return (
     <div className="w-full bg-canvas border-l border-border flex flex-col">
       {/* Canvas Header */}
-      <Card className="border-b rounded-none bg-white border-l-0 border-r-0 border-t-0">
+      <Card className="border-b rounded-none bg-card border-l-0 border-r-0 border-t-0">
         <div className="px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 bg-secondary rounded-lg flex items-center justify-center">
-              <Palette className="text-white w-4 h-4" />
+              <Palette className="text-secondary-foreground w-4 h-4" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-primary">Voxium Canvas</h2>

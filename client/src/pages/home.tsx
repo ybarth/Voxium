@@ -9,7 +9,7 @@ export default function Home() {
   const [currentConversationId, setCurrentConversationId] = useState<number | null>(null);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-app">
+    <div className="flex h-screen overflow-hidden bg-background">
       <ChatPanel 
         conversationId={currentConversationId}
         onConversationChange={setCurrentConversationId}

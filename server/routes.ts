@@ -73,8 +73,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('Received audio file:', req.file.originalname, req.file.size, 'bytes', req.file.mimetype);
 
-      // Write buffer to temporary file
-      const tempFileName = `temp_audio_${Date.now()}.webm`;
+      // Write buffer to temporary file with correct extension
+      const fileExtension = req.file.originalname.split('.').pop() || 'audio';
+      const tempFileName = `temp_audio_${Date.now()}.${fileExtension}`;
       const tempFilePath = join(process.cwd(), tempFileName);
       writeFileSync(tempFilePath, req.file.buffer);
 

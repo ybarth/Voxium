@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import AudioVisualization from "./audio-visualization";
-import { Bot, Copy, ThumbsUp, Mic, Palette } from "lucide-react";
+import TextToSpeechPlayer from "./text-to-speech-player";
+import { Bot, Copy, ThumbsUp, Mic, Palette, Volume2 } from "lucide-react";
 import type { Message, AudioSegment } from "@shared/schema";
 
 interface MessageWithSegments extends Message {
@@ -20,6 +22,8 @@ export default function ConversationThread({
   isLoading, 
   conversationId 
 }: ConversationThreadProps) {
+  const [speechPlayerVisible, setSpeechPlayerVisible] = useState(false);
+  const [currentSpeechSegments, setCurrentSpeechSegments] = useState<AudioSegment[]>([]);
   if (isLoading) {
     return (
       <div className="px-6 py-4 space-y-4">

@@ -1,0 +1,232 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import useAudioRecorder from "@/hooks/use-audio-recorder";
+import { Mic, Square, Pause, Play, Upload } from "lucide-react";
+import type { AudioSegment } from "@shared/schema";
+
+interface AudioRecorderProps {
+  onSendMessage: (content: string, audioSegments?: AudioSegment[]) => void;
+  disabled?: boolean;
+}
+
+export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorderProps) {
+  const [transcription, setTranscription] = useState<{
+    text: string;
+    segments: AudioSegment[];
+  } | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const { toast } = useToast();
+
+  const {
+    isRecording,
+    isPaused,
+    audioLevel,
+    duration,
+    startRecording,
+    stopRecording,
+    pauseRecording,
+    resumeRecording,
+    audioBlob,
+    resetRecording
+  } = useAudioRecorder();
+
+  const transcribeAudio = async (blob: Blob) => {
+    setIsTranscribing(true);
+    try {
+      const formData = new FormData();
+      formData.append('audio', blob, 'recording.webm');
+
+      const response = await fetch('/api/transcribe', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Transcription failed');
+      }
+
+      const result = await response.json();
+      setTranscription({
+        text: result.text,
+        segments: result.segments || []
+      });
+    } catch (error) {
+      console.error('Transcription error:', error);
+      toast({
+        title: "Transcription Failed",
+        description: "Unable to transcribe audio. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const handleStopRecording = async () => {
+    const blob = stopRecording();
+    if (blob) {
+      await transcribeAudio(blob);
+    }
+  };
+
+  const handleSendTranscription = () => {
+    if (transcription) {
+      onSendMessage(transcription.text, transcription.segments);
+      setTranscription(null);
+      resetRecording();
+    }
+  };
+
+  const handleDiscardRecording = () => {
+    setTranscription(null);
+    resetRecording();
+  };
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <Card className="bg-muted/50 p-4">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center space-x-2">
+          <Mic className="w-4 h-4 text-primary" />
+          <span className="text-sm font-medium">Voice Recording</span>
+          <span className="text-xs text-muted-foreground">
+            {isRecording 
+              ? isPaused 
+                ? `Paused • ${formatDuration(duration)}`
+                : `Recording • ${formatDuration(duration)}`
+              : transcription 
+                ? "Ready to send"
+                : "Ready"
+            }
+          </span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+            <div className="w-2 h-2 bg-confidence-high rounded-full"></div>
+            <span>High</span>
+            <div className="w-2 h-2 bg-confidence-medium rounded-full"></div>
+            <span>Med</span>
+            <div className="w-2 h-2 bg-confidence-low rounded-full"></div>
+            <span>Low</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Recording Controls */}
+      <div className="flex items-center justify-center space-x-4 mb-4">
+        {!isRecording && !transcription ? (
+          <Button
+            size="lg"
+            className="w-12 h-12 rounded-full bg-red-500 hover:bg-red-600"
+            onClick={startRecording}
+            disabled={disabled}
+          >
+            <Mic className="w-5 h-5" />
+          </Button>
+        ) : isRecording ? (
+          <>
+            <Button
+              size="lg"
+              className="w-12 h-12 rounded-full bg-red-600"
+              onClick={handleStopRecording}
+              disabled={disabled}
+            >
+              <Square className="w-5 h-5" />
+            </Button>
+            <Button
+              size="default"
+              className="w-10 h-10 rounded-full"
+              variant="outline"
+              onClick={isPaused ? resumeRecording : pauseRecording}
+              disabled={disabled}
+            >
+              {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+            </Button>
+          </>
+        ) : (
+          <div className="flex space-x-2">
+            <Button
+              onClick={handleSendTranscription}
+              disabled={disabled}
+              className="bg-primary hover:bg-primary/90"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Send Message
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleDiscardRecording}
+              disabled={disabled}
+            >
+              Discard
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Live Audio Visualization */}
+      {isRecording && (
+        <Card className="h-12 bg-white p-2 mb-3">
+          <div className="flex items-end justify-center space-x-1 h-full">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className={`w-1 rounded-full transition-all duration-100 ${
+                  audioLevel > i * 12.5 ? 'bg-primary' : 'bg-muted'
+                }`}
+                style={{
+                  height: `${Math.max(8, (audioLevel > i * 12.5 ? audioLevel / 8 : 1) * 24)}px`
+                }}
+              />
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Transcription Preview */}
+      <Card className="bg-white p-3 min-h-[60px]">
+        <div className="text-xs text-muted-foreground mb-1">
+          {isTranscribing ? "Transcribing..." : transcription ? "Transcription" : "Live transcription"}
+        </div>
+        {isTranscribing ? (
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+        ) : transcription ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{transcription.text}</p>
+            <div className="flex flex-wrap gap-1">
+              {transcription.segments.map((segment) => (
+                <span
+                  key={segment.order}
+                  className={`inline-block px-2 py-1 text-xs rounded ${
+                    segment.confidence >= 90
+                      ? 'bg-confidence-high text-green-800'
+                      : segment.confidence >= 75
+                      ? 'bg-confidence-medium text-yellow-800'
+                      : 'bg-confidence-low text-red-800'
+                  }`}
+                >
+                  {segment.text}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground italic">
+            Transcription will appear here as you speak...
+          </p>
+        )}
+      </Card>
+    </Card>
+  );
+}

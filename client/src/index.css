@@ -1,0 +1,150 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 215 25% 12%; /* #202123 */
+  --muted: 210 11% 98%; /* #F7F7F8 */
+  --muted-foreground: 215 16% 47%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 25% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 25% 12%;
+  --border: 214 13% 90%;
+  --input: 214 13% 90%;
+  --primary: 159 90% 35%; /* #10A37F */
+  --primary-foreground: 210 100% 99%;
+  --secondary: 22 65% 57%; /* #CC785C */
+  --secondary-foreground: 210 100% 99%;
+  --accent: 210 11% 98%;
+  --accent-foreground: 215 25% 12%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 60 9% 98%;
+  --ring: 215 25% 12%;
+  --radius: 0.5rem;
+  
+  /* Custom colors for the app */
+  --app-bg: 210 11% 98%; /* #F7F7F8 */
+  --canvas-bg: 0 0% 100%; /* #FFFFFF */
+  --text-primary: 215 25% 12%; /* #202123 */
+  --confidence-high: 142 76% 73%; /* #4ADE80 */
+  --confidence-medium: 45 93% 67%; /* #FCD34D */
+  --confidence-low: 0 84% 69%; /* #F87171 */
+}
+
+.dark {
+  --background: 240 10% 4%;
+  --foreground: 0 0% 98%;
+  --muted: 240 4% 16%;
+  --muted-foreground: 240 5% 65%;
+  --popover: 240 10% 4%;
+  --popover-foreground: 0 0% 98%;
+  --card: 240 10% 4%;
+  --card-foreground: 0 0% 98%;
+  --border: 240 4% 16%;
+  --input: 240 4% 16%;
+  --primary: 159 90% 35%;
+  --primary-foreground: 210 100% 99%;
+  --secondary: 22 65% 57%;
+  --secondary-foreground: 210 100% 99%;
+  --accent: 240 4% 16%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 63% 31%;
+  --destructive-foreground: 0 0% 98%;
+  --ring: 240 5% 84%;
+  
+  --app-bg: 240 10% 4%;
+  --canvas-bg: 240 10% 4%;
+  --text-primary: 0 0% 98%;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+}
+
+@layer utilities {
+  .bg-app {
+    background-color: hsl(var(--app-bg));
+  }
+  
+  .bg-canvas {
+    background-color: hsl(var(--canvas-bg));
+  }
+  
+  .text-primary {
+    color: hsl(var(--text-primary));
+  }
+  
+  .bg-confidence-high {
+    background-color: hsl(var(--confidence-high));
+  }
+  
+  .bg-confidence-medium {
+    background-color: hsl(var(--confidence-medium));
+  }
+  
+  .bg-confidence-low {
+    background-color: hsl(var(--confidence-low));
+  }
+}
+
+/* Custom scrollbar styles */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Confidence block hover effects */
+.confidence-block {
+  transition: all 0.2s ease;
+}
+
+.confidence-block:hover {
+  transform: scale(1.05);
+}
+
+/* Audio level animation */
+@keyframes audioLevel {
+  0%, 100% { 
+    transform: scaleY(0.3); 
+  }
+  50% { 
+    transform: scaleY(1); 
+  }
+}
+
+.audio-level-bar {
+  animation: audioLevel 0.5s ease-in-out infinite;
+}
+
+/* Canvas editing focus styles */
+[contenteditable="true"]:focus {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Smooth transitions */
+.transition-smooth {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}

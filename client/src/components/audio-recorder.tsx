@@ -8,6 +8,7 @@ import useAudioRecorder from "@/hooks/use-audio-recorder";
 import FileUpload from "@/components/file-upload";
 import SensitivitySlider from "@/components/sensitivity-slider";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
+import TextToSpeechPlayer from "@/components/text-to-speech-player";
 import { formatDuration } from "@/lib/audio-utils";
 import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
 import type { AudioSegment } from "@shared/schema";

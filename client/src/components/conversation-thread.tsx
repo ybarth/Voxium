@@ -102,72 +102,80 @@ export default function ConversationThread({
             </Card>
             
             {/* Message actions */}
-            <div className="flex items-center space-x-2 mt-2 text-xs text-muted-foreground">
-              <span>
-                {new Date(message.createdAt).toLocaleTimeString([], { 
-                  hour: '2-digit', 
-                  minute: '2-digit' 
-                })}
-              </span>
-              
-              {message.role === "user" && message.audioSegments && (
-                <>
-                  <Mic className="w-3 h-3 text-primary" />
-                  <span>Voice message</span>
-                </>
-              )}
-              
-              {message.role === "assistant" && (
-                <>
-                  <Button variant="ghost" size="sm" className="h-auto p-0">
-                    <Copy className="w-3 h-3" />
-                  </Button>
-                  <Button variant="ghost" size="sm" className="h-auto p-0">
-                    <ThumbsUp className="w-3 h-3" />
-                  </Button>
+            <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+              <div className="flex items-center space-x-2">
+                <span>
+                  {new Date(message.createdAt).toLocaleTimeString([], { 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                  })}
+                </span>
+                
+                {message.role === "user" && message.audioSegments && (
+                  <>
+                    <Mic className="w-3 h-3 text-primary" />
+                    <span>Voice message</span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center space-x-1">
+                {message.role === "assistant" && (
+                  <>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-6 px-2 text-xs hover:bg-blue-50"
+                      onClick={() => {
+                        // Create audio segments from message content for TTS
+                        const ttsSegments: AudioSegment[] = [{
+                          id: message.id,
+                          messageId: message.id,
+                          text: message.content,
+                          confidence: 100,
+                          startTime: 0,
+                          endTime: 5000,
+                          order: 0
+                        }];
+                        setCurrentSpeechSegments(ttsSegments);
+                        setSpeechPlayerVisible(true);
+                      }}
+                    >
+                      <Volume2 className="w-3 h-3 mr-1" />
+                      Listen
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                      <Copy className="w-3 h-3 mr-1" />
+                      Copy
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                      <ThumbsUp className="w-3 h-3 mr-1" />
+                      Like
+                    </Button>
+                    {message.canvasData && (
+                      <Button variant="ghost" size="sm" className="h-6 px-2 text-xs text-purple-600">
+                        <Palette className="w-3 h-3 mr-1" />
+                        Canvas
+                      </Button>
+                    )}
+                  </>
+                )}
+
+                {message.role === "user" && message.audioSegments && message.audioSegments.length > 0 && (
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="h-auto p-0"
+                    className="h-6 px-2 text-xs hover:bg-blue-50"
                     onClick={() => {
-                      // Create audio segments from message content for TTS
-                      const ttsSegments: AudioSegment[] = [{
-                        id: message.id,
-                        messageId: message.id,
-                        text: message.content,
-                        confidence: 100,
-                        startTime: 0,
-                        endTime: 5000,
-                        order: 0
-                      }];
-                      setCurrentSpeechSegments(ttsSegments);
+                      setCurrentSpeechSegments(message.audioSegments || []);
                       setSpeechPlayerVisible(true);
                     }}
                   >
-                    <Volume2 className="w-3 h-3" />
+                    <Volume2 className="w-3 h-3 mr-1" />
+                    Replay
                   </Button>
-                  {message.canvasData && (
-                    <Button variant="ghost" size="sm" className="h-auto p-0 text-secondary">
-                      <Palette className="w-3 h-3" />
-                      <span className="ml-1">Created in Canvas</span>
-                    </Button>
-                  )}
-                </>
-              )}
-
-              {message.role === "user" && message.audioSegments && message.audioSegments.length > 0 && (
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-auto p-0"
-                  onClick={() => {
-                    setCurrentSpeechSegments(message.audioSegments || []);
-                    setSpeechPlayerVisible(true);
-                  }}
-                >
-                  <Volume2 className="w-3 h-3" />
-                </Button>
-              )}
+                )}
+              </div>
             </div>
           </div>
           

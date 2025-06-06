@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { getAudioLevel, analyzeTone, detectPhraseBoundary, type ToneAnalysis } from "@/lib/audio-utils";
 import { MLPhraseBoundaryPredictor, type AcousticFeatures, type PhrasePredicition } from "@/lib/ml-phrase-predictor";
 
-interface LiveAudioSegment {
+export interface LiveAudioSegment {
   id: string;
   startTime: number;
   endTime?: number;
@@ -236,10 +236,10 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
             currentSegmentRef.current.pauseData.isSentenceEnd = boundary.isSentenceEnd || isMLSentenceBoundary;
             
             // Determine chunk reason based on ML and traditional analysis
-            let chunkReason: typeof currentSegmentRef.current.chunkReason = 'tone_analysis';
+            let chunkReason: typeof currentSegmentRef.current.chunkReason = 'forced_length';
             if (isSemanticBreak) chunkReason = 'semantic_break';
             else if (isMLPhraseBoundary) chunkReason = 'ml_boundary';
-            else if (boundary.isPhraseEnd) chunkReason = 'phrase_boundary' as any;
+            else if (boundary.isPhraseEnd) chunkReason = 'pause';
             else if (boundary.reason) chunkReason = boundary.reason as any;
             
             currentSegmentRef.current.chunkReason = chunkReason;

@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
 import { Mic, Square, Pause, Play, Upload } from "lucide-react";
 import type { AudioSegment } from "@shared/schema";
+import LiveAudioVisualization from "@/components/live-audio-visualization";
 
 interface AudioRecorderProps {
   onSendMessage: (content: string, audioSegments?: AudioSegment[]) => void;

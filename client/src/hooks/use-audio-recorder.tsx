@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { getAudioLevel } from "@/lib/audio-utils";
 
 interface UseAudioRecorderReturn {
@@ -30,20 +30,42 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   const pausedDurationRef = useRef<number>(0);
   const audioChunksRef = useRef<Blob[]>([]);
 
+  // Use useEffect for timer updates instead of callback dependencies
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Timer effect for duration updates
+  useEffect(() => {
+    if (isRecording && !isPaused) {
+      timerRef.current = setInterval(() => {
+        if (startTimeRef.current > 0) {
+          const elapsed = (Date.now() - startTimeRef.current - pausedDurationRef.current) / 1000;
+          setDuration(Math.floor(elapsed));
+        }
+      }, 100); // Update every 100ms for smooth timer
+      
+      return () => {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+      };
+    } else {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    }
+  }, [isRecording, isPaused]);
+
   const updateAudioLevel = useCallback(() => {
+    // Update audio level if analyzer is available
+    if (analyserRef.current && isRecording && !isPaused) {
+      const level = getAudioLevel(analyserRef.current);
+      setAudioLevel(level);
+    }
+    
+    // Continue animation loop if recording
     if (isRecording) {
-      // Update duration regardless of analyzer
-      if (!isPaused) {
-        const elapsed = (Date.now() - startTimeRef.current - pausedDurationRef.current) / 1000;
-        setDuration(Math.floor(elapsed));
-      }
-      
-      // Update audio level if analyzer is available
-      if (analyserRef.current && !isPaused) {
-        const level = getAudioLevel(analyserRef.current);
-        setAudioLevel(level);
-      }
-      
       animationRef.current = requestAnimationFrame(updateAudioLevel);
     }
   }, [isRecording, isPaused]);

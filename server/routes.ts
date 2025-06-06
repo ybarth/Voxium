@@ -5,6 +5,7 @@ import { join } from "path";
 import { storage } from "./storage";
 import OpenAI from "openai";
 import multer from "multer";
+import { ElevenLabsApi } from "elevenlabs";
 import { 
   transcribeAudioSchema, 
   sendMessageSchema, 
@@ -14,6 +15,10 @@ import {
 
 const openai = new OpenAI({ 
   apiKey: process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY_ENV_VAR || "default_key"
+});
+
+const elevenlabs = new ElevenLabs({
+  apiKey: process.env.ELEVENLABS_API_KEY
 });
 
 // Configure multer for audio file uploads
@@ -153,6 +158,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Transcription error:", error);
       res.status(500).json({ error: "Failed to transcribe audio" });
+    }
+  });
+
+  // Get available ElevenLabs voices
+  app.get("/api/voices", async (req, res) => {
+    try {
+      const voices = await elevenlabs.voices.getAll();
+      res.json(voices.voices || []);
+    } catch (error) {
+      console.error("Error fetching voices:", error);
+      res.status(500).json({ error: "Failed to fetch voices" });
+    }
+  });
+
+  // Generate speech from text using ElevenLabs
+  app.post("/api/generate-speech", async (req, res) => {
+    try {
+      const { text, voiceId, stability, similarityBoost, speed } = req.body;
+
+      if (!text) {
+        return res.status(400).json({ error: "Text is required" });
+      }
+
+      const audioBuffer = await elevenlabs.generate({
+        voice: voiceId || "21m00Tcm4TlvDq8ikWAM", // Default voice
+        text: text,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: {
+          stability: stability || 0.5,
+          similarity_boost: similarityBoost || 0.8,
+          style: 0.0,
+          use_speaker_boost: true
+        }
+      });
+
+      // Convert async iterator to buffer
+      const chunks = [];
+      for await (const chunk of audioBuffer) {
+        chunks.push(chunk);
+      }
+      const buffer = Buffer.concat(chunks);
+
+      res.set({
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': buffer.length.toString(),
+      });
+      
+      res.send(buffer);
+    } catch (error) {
+      console.error("Speech generation error:", error);
+      res.status(500).json({ error: "Failed to generate speech" });
     }
   });
 

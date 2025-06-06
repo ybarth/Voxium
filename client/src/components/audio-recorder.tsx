@@ -461,40 +461,41 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           )}
         </Card>
 
-        {/* Action Buttons - Common for both tabs */}
-        {transcription && (
-          <div className="flex justify-between items-center">
-            <div className="flex space-x-2">
-              <Button
-                variant="outline"
-                onClick={handleClearAll}
-                disabled={disabled || isTranscribing}
-                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-              >
-                Discard
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  // Reset just the current transcription state to allow new recording
-                  setTranscription(null);
-                }}
-                disabled={disabled || isTranscribing}
-                className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-              >
-                Add Recording
-              </Button>
-            </div>
+      </Tabs>
+
+      {/* Action Buttons - Outside tabs to ensure visibility */}
+      {transcription && (
+        <div className="flex justify-between items-center mt-4 p-4 bg-gray-50 rounded-lg">
+          <div className="flex space-x-2">
             <Button
-              onClick={handleSendMessage}
+              variant="outline"
+              onClick={handleClearAll}
               disabled={disabled || isTranscribing}
-              className="min-w-[120px]"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
             >
-              Send Message
+              Discard All
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                // Reset transcription UI to allow new recording that will append
+                setTranscription(null);
+              }}
+              disabled={disabled || isTranscribing}
+              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+            >
+              + Add Recording
             </Button>
           </div>
-        )}
-      </Tabs>
+          <Button
+            onClick={handleSendMessage}
+            disabled={disabled || isTranscribing}
+            className="min-w-[120px] bg-primary"
+          >
+            Send Message
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

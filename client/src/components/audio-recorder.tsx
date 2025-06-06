@@ -221,20 +221,53 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   return 'bg-confidence-low text-red-800';
                 };
                 
-                const segmentWidth = Math.max(20, Math.min(120, segment.averageLevel * 2));
+                const getChunkReasonIcon = (reason: string) => {
+                  switch (reason) {
+                    case 'pause': return '⏸';
+                    case 'tone_drop': return '↘';
+                    case 'pitch_fall': return '↯';
+                    case 'energy_dip': return '◢';
+                    case 'spectral_shift': return '◆';
+                    case 'phrase_boundary': return '|';
+                    case 'forced_length': return '✂';
+                    default: return '●';
+                  }
+                };
+                
+                const getBorderColor = () => {
+                  if (segment.pauseData?.isSentenceEnd) return 'border-red-400';
+                  if (segment.pauseData?.isPhraseEnd) return 'border-yellow-400';
+                  if (segment.toneAnalysis?.isFalling) return 'border-blue-400';
+                  if (segment.toneAnalysis?.isRising) return 'border-green-400';
+                  return 'border-transparent';
+                };
+                
+                const segmentWidth = Math.max(30, Math.min(150, 
+                  segment.averageLevel * 1.5 + (segment.toneAnalysis?.energy || 0) * 0.3
+                ));
                 
                 return (
                   <div
                     key={segment.id}
-                    className={`inline-block px-2 py-1 text-xs rounded transition-all duration-200 ${
+                    className={`inline-block px-2 py-1 text-xs rounded border transition-all duration-200 ${
                       getConfidenceColor(segment.estimatedConfidence)
-                    } ${segment.isActive ? 'animate-pulse' : ''}`}
+                    } ${getBorderColor()} ${segment.isActive ? 'animate-pulse shadow-lg' : 'shadow-sm'}`}
                     style={{ 
                       minWidth: `${segmentWidth}px`,
-                      opacity: segment.isActive ? 1 : 0.8
+                      opacity: segment.isActive ? 1 : 0.85,
+                      transform: segment.isActive ? 'scale(1.02)' : 'scale(1)'
                     }}
+                    title={`Chunk: ${segment.chunkReason} | Confidence: ${Math.round(segment.estimatedConfidence)}% | ${
+                      segment.toneAnalysis ? `Pitch: ${Math.round(segment.toneAnalysis.pitch)}Hz, Voice: ${Math.round(segment.toneAnalysis.voiceActivity)}%` : ''
+                    }`}
                   >
-                    {segment.isActive ? '●' : `${Math.round(segment.estimatedConfidence)}%`}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px]">
+                        {segment.isActive ? getChunkReasonIcon(segment.chunkReason) : `${Math.round(segment.estimatedConfidence)}%`}
+                      </span>
+                      {segment.pauseData?.isPhraseEnd && <span className="text-[8px] ml-1">|</span>}
+                      {segment.pauseData?.isSentenceEnd && <span className="text-[8px] ml-1">‖</span>}
+                    </div>
                   </div>
                 );
               })

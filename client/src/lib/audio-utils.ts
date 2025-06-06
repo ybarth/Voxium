@@ -83,3 +83,205 @@ export function calculateSegmentWidth(text: string): number {
   
   return Math.max(baseWidth, Math.min(maxWidth, text.length * charWidth));
 }
+
+/**
+ * Advanced tone analysis for speech segmentation
+ */
+export interface ToneAnalysis {
+  pitch: number;
+  energy: number;
+  spectralCentroid: number;
+  isRising: boolean;
+  isFalling: boolean;
+  voiceActivity: number;
+  spectralRolloff: number;
+  zeroCrossingRate: number;
+}
+
+export function analyzeTone(analyser: AnalyserNode, sampleRate: number = 44100): ToneAnalysis {
+  const bufferLength = analyser.frequencyBinCount;
+  const freqData = new Uint8Array(bufferLength);
+  const timeData = new Uint8Array(analyser.fftSize);
+  
+  analyser.getByteFrequencyData(freqData);
+  analyser.getByteTimeDomainData(timeData);
+
+  // Calculate spectral centroid (brightness indicator)
+  let weightedSum = 0;
+  let magnitudeSum = 0;
+  for (let i = 0; i < bufferLength; i++) {
+    const frequency = (i * sampleRate) / (2 * bufferLength);
+    const magnitude = freqData[i];
+    weightedSum += frequency * magnitude;
+    magnitudeSum += magnitude;
+  }
+  const spectralCentroid = magnitudeSum > 0 ? weightedSum / magnitudeSum : 0;
+
+  // Calculate energy in different frequency bands
+  const lowEnd = Math.floor(bufferLength * 0.1); // ~0-2kHz
+  const midEnd = Math.floor(bufferLength * 0.4); // ~2-8kHz
+  const highEnd = Math.floor(bufferLength * 0.8); // ~8-16kHz
+
+  let lowEnergy = 0, midEnergy = 0, highEnergy = 0;
+  for (let i = 0; i < lowEnd; i++) lowEnergy += freqData[i];
+  for (let i = lowEnd; i < midEnd; i++) midEnergy += freqData[i];
+  for (let i = midEnd; i < highEnd; i++) highEnergy += freqData[i];
+
+  // Fundamental frequency estimation (pitch)
+  const pitch = estimatePitch(timeData, sampleRate);
+
+  // Calculate spectral rolloff (frequency below which 85% of energy is contained)
+  const totalEnergy = freqData.reduce((sum, val) => sum + val, 0);
+  let energySum = 0;
+  let spectralRolloff = 0;
+  for (let i = 0; i < bufferLength; i++) {
+    energySum += freqData[i];
+    if (energySum >= totalEnergy * 0.85) {
+      spectralRolloff = (i * sampleRate) / (2 * bufferLength);
+      break;
+    }
+  }
+
+  // Zero crossing rate for voicing detection
+  let zeroCrossings = 0;
+  for (let i = 1; i < timeData.length; i++) {
+    if ((timeData[i] >= 128) !== (timeData[i - 1] >= 128)) {
+      zeroCrossings++;
+    }
+  }
+  const zeroCrossingRate = zeroCrossings / timeData.length;
+
+  // Voice activity detection based on energy distribution
+  const voiceActivity = calculateVoiceActivity(lowEnergy, midEnergy, highEnergy, zeroCrossingRate);
+
+  // Energy calculation
+  const energy = Math.sqrt(freqData.reduce((sum, val) => sum + val * val, 0) / bufferLength);
+
+  return {
+    pitch,
+    energy,
+    spectralCentroid,
+    isRising: false, // Will be determined by comparing with previous values
+    isFalling: false, // Will be determined by comparing with previous values
+    voiceActivity,
+    spectralRolloff,
+    zeroCrossingRate
+  };
+}
+
+function estimatePitch(timeData: Uint8Array, sampleRate: number): number {
+  // Simple autocorrelation-based pitch detection
+  const minPeriod = Math.floor(sampleRate / 800); // 800 Hz max
+  const maxPeriod = Math.floor(sampleRate / 80);  // 80 Hz min
+  
+  let bestPeriod = 0;
+  let bestCorrelation = 0;
+  
+  for (let period = minPeriod; period < maxPeriod && period < timeData.length / 2; period++) {
+    let correlation = 0;
+    for (let i = 0; i < timeData.length - period; i++) {
+      correlation += Math.abs((timeData[i] - 128) * (timeData[i + period] - 128));
+    }
+    
+    if (correlation > bestCorrelation) {
+      bestCorrelation = correlation;
+      bestPeriod = period;
+    }
+  }
+  
+  return bestPeriod > 0 ? sampleRate / bestPeriod : 0;
+}
+
+function calculateVoiceActivity(lowEnergy: number, midEnergy: number, highEnergy: number, zcr: number): number {
+  // Voice typically has more mid-frequency energy and lower zero-crossing rate
+  const totalEnergy = lowEnergy + midEnergy + highEnergy;
+  if (totalEnergy === 0) return 0;
+  
+  const midRatio = midEnergy / totalEnergy;
+  const voiceScore = midRatio * (1 - Math.min(zcr * 10, 1)); // Lower ZCR indicates voice
+  return Math.min(100, voiceScore * 100);
+}
+
+/**
+ * Determine if current tone indicates a phrase boundary
+ */
+export function detectPhraseBoundary(
+  currentTone: ToneAnalysis,
+  previousTones: ToneAnalysis[],
+  silenceDuration: number
+): {
+  isPhraseEnd: boolean;
+  isSentenceEnd: boolean;
+  confidence: number;
+  reason: string;
+} {
+  if (previousTones.length === 0) {
+    return { isPhraseEnd: false, isSentenceEnd: false, confidence: 0, reason: 'insufficient_data' };
+  }
+
+  let phraseEndScore = 0;
+  let sentenceEndScore = 0;
+  let reasons: string[] = [];
+
+  // Silence-based detection
+  if (silenceDuration > 300) {
+    phraseEndScore += 0.4;
+    reasons.push('pause');
+    if (silenceDuration > 800) {
+      sentenceEndScore += 0.5;
+      reasons.push('long_pause');
+    }
+  }
+
+  // Pitch falling pattern (typical at phrase/sentence end)
+  const recentTones = previousTones.slice(-5);
+  const pitchTrend = calculatePitchTrend(recentTones);
+  if (pitchTrend < -0.3) {
+    phraseEndScore += 0.3;
+    sentenceEndScore += 0.2;
+    reasons.push('pitch_fall');
+  }
+
+  // Energy drop
+  const avgPreviousEnergy = recentTones.reduce((sum, t) => sum + t.energy, 0) / recentTones.length;
+  if (currentTone.energy < avgPreviousEnergy * 0.7) {
+    phraseEndScore += 0.2;
+    reasons.push('energy_drop');
+  }
+
+  // Spectral characteristics change
+  const avgSpectralCentroid = recentTones.reduce((sum, t) => sum + t.spectralCentroid, 0) / recentTones.length;
+  if (Math.abs(currentTone.spectralCentroid - avgSpectralCentroid) > avgSpectralCentroid * 0.2) {
+    phraseEndScore += 0.1;
+    reasons.push('spectral_shift');
+  }
+
+  // Voice activity decrease
+  if (currentTone.voiceActivity < 30) {
+    phraseEndScore += 0.1;
+    reasons.push('voice_activity_low');
+  }
+
+  const isPhraseEnd = phraseEndScore > 0.5;
+  const isSentenceEnd = sentenceEndScore > 0.4;
+  const confidence = Math.min(100, Math.max(phraseEndScore, sentenceEndScore) * 100);
+
+  return {
+    isPhraseEnd,
+    isSentenceEnd,
+    confidence,
+    reason: reasons.join(', ') || 'no_boundary'
+  };
+}
+
+function calculatePitchTrend(tones: ToneAnalysis[]): number {
+  if (tones.length < 2) return 0;
+  
+  let trend = 0;
+  for (let i = 1; i < tones.length; i++) {
+    const change = (tones[i].pitch - tones[i - 1].pitch) / Math.max(tones[i - 1].pitch, 1);
+    trend += change;
+  }
+  
+  return trend / (tones.length - 1);
+}

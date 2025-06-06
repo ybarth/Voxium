@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { getAudioLevel } from "@/lib/audio-utils";
+import { getAudioLevel, analyzeTone, detectPhraseBoundary, type ToneAnalysis } from "@/lib/audio-utils";
 
 interface LiveAudioSegment {
   id: string;
@@ -8,6 +8,20 @@ interface LiveAudioSegment {
   averageLevel: number;
   estimatedConfidence: number;
   isActive: boolean;
+  toneAnalysis: {
+    pitch: number;
+    energy: number;
+    spectralCentroid: number;
+    isRising: boolean;
+    isFalling: boolean;
+  };
+  pauseData: {
+    precedingPauseMs: number;
+    followingPauseMs?: number;
+    isPhraseEnd: boolean;
+    isSentenceEnd: boolean;
+  };
+  chunkReason: 'pause' | 'tone_drop' | 'pitch_fall' | 'energy_dip' | 'spectral_shift' | 'forced_length';
 }
 
 interface UseAudioRecorderReturn {
@@ -44,8 +58,11 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   // Live segment tracking
   const currentSegmentRef = useRef<LiveAudioSegment | null>(null);
   const lastVoiceActivityRef = useRef<number>(0);
+  const lastSilenceStartRef = useRef<number>(0);
   const silenceThresholdRef = useRef<number>(500); // 500ms of silence to end segment
   const voiceThresholdRef = useRef<number>(15); // Minimum audio level to consider as voice
+  const toneHistoryRef = useRef<ToneAnalysis[]>([]);
+  const maxSegmentDurationRef = useRef<number>(8000); // Force segment break after 8 seconds
 
   // Use useEffect for timer updates instead of callback dependencies
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -76,51 +93,142 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
 
   const updateAudioLevel = useCallback(() => {
     // Update audio level if analyzer is available
-    if (analyserRef.current && isRecording && !isPaused) {
+    if (analyserRef.current && audioContextRef.current && isRecording && !isPaused) {
       const level = getAudioLevel(analyserRef.current);
       setAudioLevel(level);
       
-      // Live segment tracking based on audio level
+      // Advanced tone analysis
+      const currentTone = analyzeTone(analyserRef.current, audioContextRef.current.sampleRate);
+      
+      // Update tone history for trend analysis
+      toneHistoryRef.current.push(currentTone);
+      if (toneHistoryRef.current.length > 20) {
+        toneHistoryRef.current.shift(); // Keep only recent history
+      }
+      
+      // Determine pitch trends
+      if (toneHistoryRef.current.length >= 3) {
+        const recent = toneHistoryRef.current.slice(-3);
+        const pitchTrend = (recent[2].pitch - recent[0].pitch) / Math.max(recent[0].pitch, 1);
+        currentTone.isRising = pitchTrend > 0.1;
+        currentTone.isFalling = pitchTrend < -0.1;
+      }
+      
       const currentTime = Date.now();
-      const isVoiceActive = level > voiceThresholdRef.current;
+      const isVoiceActive = level > voiceThresholdRef.current && currentTone.voiceActivity > 20;
+      
+      // Track silence periods
+      if (!isVoiceActive && lastSilenceStartRef.current === 0) {
+        lastSilenceStartRef.current = currentTime;
+      } else if (isVoiceActive) {
+        lastSilenceStartRef.current = 0;
+      }
+      
+      const silenceDuration = lastSilenceStartRef.current > 0 ? currentTime - lastSilenceStartRef.current : 0;
       
       if (isVoiceActive) {
         lastVoiceActivityRef.current = currentTime;
         
         // Start new segment if none exists
         if (!currentSegmentRef.current) {
+          const precedingPause = silenceDuration;
+          
           const newSegment: LiveAudioSegment = {
             id: `segment_${currentTime}`,
             startTime: currentTime,
             averageLevel: level,
-            estimatedConfidence: Math.min(95, Math.max(50, level * 1.2)), // Estimate confidence from audio level
-            isActive: true
+            estimatedConfidence: Math.min(95, Math.max(40, currentTone.voiceActivity + level * 0.5)),
+            isActive: true,
+            toneAnalysis: { ...currentTone },
+            pauseData: {
+              precedingPauseMs: precedingPause,
+              isPhraseEnd: false,
+              isSentenceEnd: false
+            },
+            chunkReason: precedingPause > 800 ? 'pause' : 'forced_length'
           };
+          
           currentSegmentRef.current = newSegment;
           setLiveSegments(prev => [...prev, newSegment]);
         } else {
-          // Update current segment
+          // Update current segment with new tone data
           const updatedLevel = (currentSegmentRef.current.averageLevel + level) / 2;
-          const updatedConfidence = Math.min(95, Math.max(50, updatedLevel * 1.2));
-          
-          currentSegmentRef.current.averageLevel = updatedLevel;
-          currentSegmentRef.current.estimatedConfidence = updatedConfidence;
-          
-          setLiveSegments(prev => prev.map(seg => 
-            seg.id === currentSegmentRef.current!.id 
-              ? { ...seg, averageLevel: updatedLevel, estimatedConfidence: updatedConfidence }
-              : seg
+          const updatedConfidence = Math.min(95, Math.max(40, 
+            (currentSegmentRef.current.estimatedConfidence + currentTone.voiceActivity + level * 0.5) / 2
           ));
+          
+          // Check for phrase boundary conditions
+          const boundary = detectPhraseBoundary(currentTone, toneHistoryRef.current.slice(0, -1), silenceDuration);
+          
+          // Force segment break on various conditions
+          const segmentDuration = currentTime - currentSegmentRef.current.startTime;
+          const shouldBreakSegment = 
+            boundary.isPhraseEnd || 
+            boundary.isSentenceEnd || 
+            segmentDuration > maxSegmentDurationRef.current ||
+            (currentTone.isFalling && boundary.confidence > 60) ||
+            (silenceDuration > 400 && boundary.confidence > 50);
+          
+          if (shouldBreakSegment) {
+            // End current segment
+            currentSegmentRef.current.endTime = currentTime;
+            currentSegmentRef.current.isActive = false;
+            currentSegmentRef.current.pauseData.followingPauseMs = silenceDuration;
+            currentSegmentRef.current.pauseData.isPhraseEnd = boundary.isPhraseEnd;
+            currentSegmentRef.current.pauseData.isSentenceEnd = boundary.isSentenceEnd;
+            currentSegmentRef.current.chunkReason = boundary.reason as any || 'tone_analysis';
+            
+            setLiveSegments(prev => prev.map(seg => 
+              seg.id === currentSegmentRef.current!.id 
+                ? { ...currentSegmentRef.current! }
+                : seg
+            ));
+            
+            // Start new segment immediately if voice is still active
+            const newSegment: LiveAudioSegment = {
+              id: `segment_${currentTime}_new`,
+              startTime: currentTime,
+              averageLevel: level,
+              estimatedConfidence: Math.min(95, Math.max(40, currentTone.voiceActivity + level * 0.5)),
+              isActive: true,
+              toneAnalysis: { ...currentTone },
+              pauseData: {
+                precedingPauseMs: 0,
+                isPhraseEnd: false,
+                isSentenceEnd: false
+              },
+              chunkReason: boundary.reason as any || 'phrase_boundary'
+            };
+            
+            currentSegmentRef.current = newSegment;
+            setLiveSegments(prev => [...prev, newSegment]);
+          } else {
+            // Update existing segment
+            currentSegmentRef.current.averageLevel = updatedLevel;
+            currentSegmentRef.current.estimatedConfidence = updatedConfidence;
+            currentSegmentRef.current.toneAnalysis = { ...currentTone };
+            
+            setLiveSegments(prev => prev.map(seg => 
+              seg.id === currentSegmentRef.current!.id 
+                ? { ...currentSegmentRef.current! }
+                : seg
+            ));
+          }
         }
-      } else if (currentSegmentRef.current && 
-                 currentTime - lastVoiceActivityRef.current > silenceThresholdRef.current) {
-        // End current segment due to silence
+      } else if (currentSegmentRef.current && silenceDuration > silenceThresholdRef.current) {
+        // End current segment due to extended silence
+        const boundary = detectPhraseBoundary(currentTone, toneHistoryRef.current, silenceDuration);
+        
         currentSegmentRef.current.endTime = currentTime;
         currentSegmentRef.current.isActive = false;
+        currentSegmentRef.current.pauseData.followingPauseMs = silenceDuration;
+        currentSegmentRef.current.pauseData.isPhraseEnd = boundary.isPhraseEnd;
+        currentSegmentRef.current.pauseData.isSentenceEnd = boundary.isSentenceEnd;
+        currentSegmentRef.current.chunkReason = 'pause';
         
         setLiveSegments(prev => prev.map(seg => 
           seg.id === currentSegmentRef.current!.id 
-            ? { ...seg, endTime: currentTime, isActive: false }
+            ? { ...currentSegmentRef.current! }
             : seg
         ));
         
@@ -308,6 +416,8 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
     pausedDurationRef.current = 0;
     currentSegmentRef.current = null;
     lastVoiceActivityRef.current = 0;
+    lastSilenceStartRef.current = 0;
+    toneHistoryRef.current = [];
   }, []);
 
   return {

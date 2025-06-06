@@ -32,7 +32,7 @@ export default function CanvasPanel({ conversationId }: CanvasPanelProps) {
               <Palette className="text-white w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-primary">Canvas</h2>
+              <h2 className="text-lg font-semibold text-primary">Voxium Canvas</h2>
               <p className="text-sm text-muted-foreground">Interactive workspace</p>
             </div>
           </div>

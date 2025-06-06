@@ -41,7 +41,7 @@ export default function ConversationThread({
       <div className="h-full flex items-center justify-center p-8">
         <div className="text-center max-w-md">
           <Bot className="w-16 h-16 text-primary mx-auto mb-6" />
-          <h2 className="text-2xl font-semibold mb-4">Welcome to AI Assistant</h2>
+          <h2 className="text-2xl font-semibold mb-4">Welcome to Voxium</h2>
           <p className="text-muted-foreground mb-6">
             I'm your multimodal AI assistant. You can talk to me using voice recording, 
             type messages, or create content together in the canvas. Try recording a 

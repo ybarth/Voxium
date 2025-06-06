@@ -84,7 +84,7 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
               <Bot className="text-white w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold text-primary">AI Assistant</h1>
+              <h1 className="text-lg font-semibold text-primary">Voxium</h1>
               <p className="text-sm text-muted-foreground">
                 Voice & Canvas Ready
               </p>

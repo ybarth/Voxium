@@ -202,7 +202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messages: [
           {
             role: "system",
-            content: "You are a helpful AI assistant with multimodal capabilities. You can help with text conversations, analyze audio input, and create content for the integrated canvas. When appropriate, suggest creating or updating canvas artifacts like websites, documents, or visual content. Be concise but helpful."
+            content: "You are Voxium, a helpful AI assistant with multimodal capabilities. You can help with text conversations, analyze audio input, and create content for the integrated canvas. When appropriate, suggest creating or updating canvas artifacts like websites, documents, or visual content. Be concise but helpful."
           },
           ...conversationHistory
         ],

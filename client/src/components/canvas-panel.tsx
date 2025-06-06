@@ -52,7 +52,7 @@ export default function CanvasPanel({ conversationId }: CanvasPanelProps) {
 
       {/* Canvas Tabs */}
       {artifacts.length > 0 && (
-        <Card className="border-b rounded-none bg-white border-l-0 border-r-0 border-t-0">
+        <Card className="border-b rounded-none bg-card border-l-0 border-r-0 border-t-0">
           <div className="px-6 py-2">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="bg-transparent p-0 h-auto space-x-1">

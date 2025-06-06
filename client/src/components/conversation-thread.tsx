@@ -125,6 +125,27 @@ export default function ConversationThread({
                   <Button variant="ghost" size="sm" className="h-auto p-0">
                     <ThumbsUp className="w-3 h-3" />
                   </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-auto p-0"
+                    onClick={() => {
+                      // Create audio segments from message content for TTS
+                      const ttsSegments: AudioSegment[] = [{
+                        id: message.id,
+                        messageId: message.id,
+                        text: message.content,
+                        confidence: 100,
+                        startTime: 0,
+                        endTime: 5000,
+                        order: 0
+                      }];
+                      setCurrentSpeechSegments(ttsSegments);
+                      setSpeechPlayerVisible(true);
+                    }}
+                  >
+                    <Volume2 className="w-3 h-3" />
+                  </Button>
                   {message.canvasData && (
                     <Button variant="ghost" size="sm" className="h-auto p-0 text-secondary">
                       <Palette className="w-3 h-3" />
@@ -132,6 +153,20 @@ export default function ConversationThread({
                     </Button>
                   )}
                 </>
+              )}
+
+              {message.role === "user" && message.audioSegments && message.audioSegments.length > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-auto p-0"
+                  onClick={() => {
+                    setCurrentSpeechSegments(message.audioSegments || []);
+                    setSpeechPlayerVisible(true);
+                  }}
+                >
+                  <Volume2 className="w-3 h-3" />
+                </Button>
               )}
             </div>
           </div>
@@ -143,6 +178,13 @@ export default function ConversationThread({
           )}
         </div>
       ))}
+      
+      {/* Text-to-Speech Player */}
+      <TextToSpeechPlayer
+        segments={currentSpeechSegments}
+        isVisible={speechPlayerVisible}
+        onClose={() => setSpeechPlayerVisible(false)}
+      />
     </div>
   );
 }

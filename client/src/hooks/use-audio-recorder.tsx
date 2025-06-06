@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { getAudioLevel, analyzeTone, detectPhraseBoundary, type ToneAnalysis } from "@/lib/audio-utils";
+import { MLPhraseBoundaryPredictor, type AcousticFeatures, type PhrasePredicition } from "@/lib/ml-phrase-predictor";
 
 interface LiveAudioSegment {
   id: string;
@@ -14,6 +15,9 @@ interface LiveAudioSegment {
     spectralCentroid: number;
     isRising: boolean;
     isFalling: boolean;
+    voiceActivity: number;
+    spectralRolloff: number;
+    zeroCrossingRate: number;
   };
   pauseData: {
     precedingPauseMs: number;
@@ -21,7 +25,14 @@ interface LiveAudioSegment {
     isPhraseEnd: boolean;
     isSentenceEnd: boolean;
   };
-  chunkReason: 'pause' | 'tone_drop' | 'pitch_fall' | 'energy_dip' | 'spectral_shift' | 'forced_length';
+  chunkReason: 'pause' | 'tone_drop' | 'pitch_fall' | 'energy_dip' | 'spectral_shift' | 'forced_length' | 'ml_boundary' | 'semantic_break';
+  mlPrediction?: {
+    boundaryProbability: number;
+    sentenceProbability: number;
+    semanticImportance: number;
+    confidence: number;
+    features: string[];
+  };
 }
 
 interface UseAudioRecorderReturn {
@@ -63,6 +74,10 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   const voiceThresholdRef = useRef<number>(15); // Minimum audio level to consider as voice
   const toneHistoryRef = useRef<ToneAnalysis[]>([]);
   const maxSegmentDurationRef = useRef<number>(8000); // Force segment break after 8 seconds
+  
+  // ML phrase boundary predictor
+  const mlPredictorRef = useRef<MLPhraseBoundaryPredictor | null>(null);
+  const acousticFeaturesHistoryRef = useRef<AcousticFeatures[]>([]);
 
   // Use useEffect for timer updates instead of callback dependencies
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -97,6 +112,11 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
       const level = getAudioLevel(analyserRef.current);
       setAudioLevel(level);
       
+      // Initialize ML predictor if not already done
+      if (!mlPredictorRef.current) {
+        mlPredictorRef.current = new MLPhraseBoundaryPredictor();
+      }
+      
       // Advanced tone analysis
       const currentTone = analyzeTone(analyserRef.current, audioContextRef.current.sampleRate);
       
@@ -126,6 +146,25 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
       
       const silenceDuration = lastSilenceStartRef.current > 0 ? currentTime - lastSilenceStartRef.current : 0;
       
+      // Extract advanced acoustic features for ML analysis
+      const acousticFeatures = mlPredictorRef.current.extractAcousticFeatures(
+        analyserRef.current,
+        audioContextRef.current.sampleRate,
+        currentTone.pitch,
+        currentTone.energy,
+        silenceDuration,
+        acousticFeaturesHistoryRef.current
+      );
+      
+      // Get ML prediction for phrase boundary
+      const mlPrediction = mlPredictorRef.current.predictPhraseBoundary(acousticFeatures);
+      
+      // Update acoustic features history
+      acousticFeaturesHistoryRef.current.push(acousticFeatures);
+      if (acousticFeaturesHistoryRef.current.length > 15) {
+        acousticFeaturesHistoryRef.current.shift();
+      }
+      
       if (isVoiceActive) {
         lastVoiceActivityRef.current = currentTime;
         
@@ -133,11 +172,18 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
         if (!currentSegmentRef.current) {
           const precedingPause = silenceDuration;
           
+          // Enhanced confidence calculation using ML features
+          const mlConfidenceBoost = mlPrediction.confidence * 20;
+          const semanticWeight = mlPrediction.semanticImportance * 10;
+          const enhancedConfidence = Math.min(95, Math.max(40, 
+            currentTone.voiceActivity + level * 0.5 + mlConfidenceBoost + semanticWeight
+          ));
+          
           const newSegment: LiveAudioSegment = {
             id: `segment_${currentTime}`,
             startTime: currentTime,
             averageLevel: level,
-            estimatedConfidence: Math.min(95, Math.max(40, currentTone.voiceActivity + level * 0.5)),
+            estimatedConfidence: enhancedConfidence,
             isActive: true,
             toneAnalysis: { ...currentTone },
             pauseData: {
@@ -145,7 +191,8 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
               isPhraseEnd: false,
               isSentenceEnd: false
             },
-            chunkReason: precedingPause > 800 ? 'pause' : 'forced_length'
+            chunkReason: precedingPause > 800 ? 'pause' : 'forced_length',
+            mlPrediction: { ...mlPrediction }
           };
           
           currentSegmentRef.current = newSegment;
@@ -160,11 +207,22 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
           // Check for phrase boundary conditions
           const boundary = detectPhraseBoundary(currentTone, toneHistoryRef.current.slice(0, -1), silenceDuration);
           
+          // ML-enhanced boundary detection
+          const mlBoundaryThreshold = 0.7; // High confidence threshold
+          const mlSemanticThreshold = 0.6; // Semantic importance threshold
+          
+          const isMLPhraseBoundary = mlPrediction.boundaryProbability > mlBoundaryThreshold;
+          const isMLSentenceBoundary = mlPrediction.sentenceProbability > mlBoundaryThreshold;
+          const isSemanticBreak = mlPrediction.semanticImportance > mlSemanticThreshold;
+          
           // Force segment break on various conditions
           const segmentDuration = currentTime - currentSegmentRef.current.startTime;
           const shouldBreakSegment = 
             boundary.isPhraseEnd || 
             boundary.isSentenceEnd || 
+            isMLPhraseBoundary ||
+            isMLSentenceBoundary ||
+            isSemanticBreak ||
             segmentDuration > maxSegmentDurationRef.current ||
             (currentTone.isFalling && boundary.confidence > 60) ||
             (silenceDuration > 400 && boundary.confidence > 50);
@@ -174,9 +232,18 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
             currentSegmentRef.current.endTime = currentTime;
             currentSegmentRef.current.isActive = false;
             currentSegmentRef.current.pauseData.followingPauseMs = silenceDuration;
-            currentSegmentRef.current.pauseData.isPhraseEnd = boundary.isPhraseEnd;
-            currentSegmentRef.current.pauseData.isSentenceEnd = boundary.isSentenceEnd;
-            currentSegmentRef.current.chunkReason = boundary.reason as any || 'tone_analysis';
+            currentSegmentRef.current.pauseData.isPhraseEnd = boundary.isPhraseEnd || isMLPhraseBoundary;
+            currentSegmentRef.current.pauseData.isSentenceEnd = boundary.isSentenceEnd || isMLSentenceBoundary;
+            
+            // Determine chunk reason based on ML and traditional analysis
+            let chunkReason: typeof currentSegmentRef.current.chunkReason = 'tone_analysis';
+            if (isSemanticBreak) chunkReason = 'semantic_break';
+            else if (isMLPhraseBoundary) chunkReason = 'ml_boundary';
+            else if (boundary.isPhraseEnd) chunkReason = 'phrase_boundary' as any;
+            else if (boundary.reason) chunkReason = boundary.reason as any;
+            
+            currentSegmentRef.current.chunkReason = chunkReason;
+            currentSegmentRef.current.mlPrediction = { ...mlPrediction };
             
             setLiveSegments(prev => prev.map(seg => 
               seg.id === currentSegmentRef.current!.id 

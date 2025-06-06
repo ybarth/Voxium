@@ -362,6 +362,15 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           </Card>
         </TabsContent>
 
+        {/* Text-to-Speech Player - Above transcription */}
+        {transcription && transcription.segments && transcription.segments.length > 0 && (
+          <TextToSpeechPlayer
+            segments={transcription.segments}
+            isVisible={true}
+            onClose={() => {}}
+          />
+        )}
+
         {/* Transcription Preview - Common for both tabs */}
         <Card className="bg-white p-3 min-h-[60px]">
           <div className="text-xs text-muted-foreground mb-1">

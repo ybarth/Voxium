@@ -47,6 +47,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [inputMode, setInputMode] = useState<'record' | 'upload'>('record');
   const [allSegments, setAllSegments] = useState<AudioSegment[]>([]);
   const [combinedText, setCombinedText] = useState("");
+  const [isAppendMode, setIsAppendMode] = useState(false);
+  const [appendHistory, setAppendHistory] = useState<string[]>([]);
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -70,7 +72,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
       const result = await response.json();
       
-      // Append new transcription to existing text
+      // Handle new transcription with append mode support
       const newText = result.text;
       const newSegments = result.segments || [];
       
@@ -82,8 +84,24 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       
       setAllSegments(updatedSegments);
       
-      // Combine all text with proper spacing
-      const appendedText = combinedText ? `${combinedText} ${newText}` : newText;
+      // Handle text combination with smart formatting
+      let appendedText: string;
+      if (isAppendMode && combinedText) {
+        // Add proper sentence continuation punctuation
+        const trimmedExisting = combinedText.trim();
+        const needsPunctuation = !trimmedExisting.match(/[.!?]$/);
+        const separator = needsPunctuation ? ". " : " ";
+        appendedText = `${trimmedExisting}${separator}${newText}`;
+        
+        // Track append history
+        setAppendHistory(prev => [...prev, newText]);
+      } else {
+        // First transcription
+        appendedText = newText;
+        setAppendHistory([newText]);
+        setIsAppendMode(false);
+      }
+      
       setCombinedText(appendedText);
       
       setTranscription({
@@ -156,6 +174,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     setAllSegments([]);
     setCombinedText("");
     setSelectedFile(null);
+    setIsAppendMode(false);
+    setAppendHistory([]);
     resetRecording();
   };
 
@@ -179,6 +199,21 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         </TabsList>
 
         <TabsContent value="record" className="space-y-4">
+          {/* Append Mode Indicator */}
+          {isAppendMode && (
+            <Card className="bg-blue-50 border-blue-200 p-3">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 rounded-full bg-blue-500" />
+                <span className="text-sm font-medium text-blue-800">
+                  Append Mode: Next recording will be added to existing transcription
+                </span>
+              </div>
+              <div className="text-xs text-blue-600 mt-1">
+                Previous segments: {appendHistory.length} | Total text: {combinedText.length} characters
+              </div>
+            </Card>
+          )}
+
           <Card className="bg-muted/50 p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center space-x-2">
@@ -478,7 +513,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             <Button
               variant="outline"
               onClick={() => {
-                // Reset transcription UI to allow new recording that will append
+                // Activate append mode and reset UI for new recording
+                setIsAppendMode(true);
                 setTranscription(null);
               }}
               disabled={disabled || isTranscribing}

@@ -235,7 +235,8 @@ export class ChunkAnalyzer {
             text: chunkWords.join(' '),
             startTime: Math.round(chunkStart),
             endTime: Math.round(chunkEnd),
-            confidence: segment.confidence - (chunkWords.length > 4 ? 0 : 10) // Slight confidence reduction for very short chunks
+            confidence: segment.confidence - (chunkWords.length > 4 ? 0 : 10), // Slight confidence reduction for very short chunks
+            order: segment.order || 0
           });
         }
       } else {

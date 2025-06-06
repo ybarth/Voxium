@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { writeFileSync, unlinkSync, createReadStream } from "fs";
 import { join } from "path";
@@ -65,7 +65,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Transcribe audio using Whisper
-  app.post("/api/transcribe", upload.single('audio'), async (req, res) => {
+  app.post("/api/transcribe", upload.single('audio'), async (req: Request & { file?: Express.Multer.File }, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No audio file provided" });
@@ -100,28 +100,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Process words into segments with confidence simulation
       // Note: Whisper doesn't provide confidence scores, so we simulate based on context
-      const words = transcription.words || [];
+      const words = (transcription as any).words || [];
       const segments = [];
-      let currentSegment = { words: [], text: "", startTime: 0, endTime: 0 };
+      let currentSegment = { words: [] as any[], text: "", startTime: 0, endTime: 0 };
       
       for (let i = 0; i < words.length; i++) {
-        const word = words[i];
+        const word = words[i] as any;
         currentSegment.words.push(word);
-        currentSegment.text += (currentSegment.text ? " " : "") + word.word;
+        currentSegment.text += (currentSegment.text ? " " : "") + (word.word || word.text || "");
         
-        if (i === 0) currentSegment.startTime = word.start * 1000;
-        currentSegment.endTime = word.end * 1000;
+        if (i === 0) currentSegment.startTime = (word.start || 0) * 1000;
+        currentSegment.endTime = (word.end || 0) * 1000;
         
         // Create segment breaks on punctuation or every 5-8 words
+        const wordText = word.word || word.text || "";
         const shouldBreak = 
-          word.word.match(/[.!?]/) || 
+          wordText.match(/[.!?]/) || 
           currentSegment.words.length >= 5 + Math.random() * 3;
           
         if (shouldBreak || i === words.length - 1) {
           // Simulate confidence based on word length and common patterns
-          const avgWordLength = currentSegment.words.reduce((sum, w) => sum + w.word.length, 0) / currentSegment.words.length;
+          const avgWordLength = currentSegment.words.reduce((sum, w) => sum + (w.word || w.text || "").length, 0) / currentSegment.words.length;
           const hasCommonWords = currentSegment.words.some(w => 
-            ['the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by'].includes(w.word.toLowerCase())
+            ['the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by'].includes((w.word || w.text || "").toLowerCase())
           );
           
           let confidence = 85; // Base confidence

@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { getAudioLevel, analyzeTone, detectPhraseBoundary, type ToneAnalysis } from "@/lib/audio-utils";
 import { MLPhraseBoundaryPredictor, type AcousticFeatures, type PhrasePredicition } from "@/lib/ml-phrase-predictor";
+import { ChunkAnalyzer, type ChunkingSensitivity } from "@/lib/chunk-analyzer";
 
 export interface LiveAudioSegment {
   id: string;
@@ -47,6 +48,9 @@ interface UseAudioRecorderReturn {
   audioBlob: Blob | null;
   resetRecording: () => void;
   liveSegments: LiveAudioSegment[];
+  sensitivity: number;
+  setSensitivity: (level: number) => void;
+  applyRetroactiveSensitivity: (segments: any[]) => any[];
 }
 
 export default function useAudioRecorder(): UseAudioRecorderReturn {
@@ -56,6 +60,7 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   const [duration, setDuration] = useState(0);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [liveSegments, setLiveSegments] = useState<LiveAudioSegment[]>([]);
+  const [sensitivity, setSensitivity] = useState(50); // Default medium sensitivity
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -78,6 +83,9 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   // ML phrase boundary predictor
   const mlPredictorRef = useRef<MLPhraseBoundaryPredictor | null>(null);
   const acousticFeaturesHistoryRef = useRef<AcousticFeatures[]>([]);
+  
+  // Chunk analyzer for dynamic sensitivity
+  const chunkAnalyzerRef = useRef<ChunkAnalyzer | null>(null);
 
   // Use useEffect for timer updates instead of callback dependencies
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -112,10 +120,20 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
       const level = getAudioLevel(analyserRef.current);
       setAudioLevel(level);
       
-      // Initialize ML predictor if not already done
+      // Initialize ML predictor and chunk analyzer if not already done
       if (!mlPredictorRef.current) {
         mlPredictorRef.current = new MLPhraseBoundaryPredictor();
       }
+      if (!chunkAnalyzerRef.current) {
+        chunkAnalyzerRef.current = new ChunkAnalyzer();
+      }
+      
+      // Get dynamic thresholds based on sensitivity
+      const thresholds = chunkAnalyzerRef.current.getThresholdsForSensitivity(sensitivity);
+      
+      // Update dynamic thresholds
+      silenceThresholdRef.current = thresholds.pauseMs;
+      maxSegmentDurationRef.current = thresholds.maxSegmentDuration;
       
       // Advanced tone analysis
       const currentTone = analyzeTone(analyserRef.current, audioContextRef.current.sampleRate);

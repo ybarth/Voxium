@@ -298,28 +298,67 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               disabled={disabled || isTranscribing}
             />
 
-            {/* Upload Controls */}
-            {selectedFile && !transcription && (
-              <div className="mt-4 flex justify-center">
-                <Button
-                  onClick={transcribeUploadedFile}
-                  disabled={disabled || isTranscribing}
-                  className="w-full max-w-xs"
-                >
-                  {isTranscribing ? (
-                    <>
-                      <Upload className="w-4 h-4 mr-2 animate-spin" />
-                      Transcribing...
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4 mr-2" />
-                      Transcribe Audio File
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
+            {/* Upload Controls - Always visible for debugging */}
+            <div className="mt-4 space-y-3">
+              {/* File Status Display */}
+              {selectedFile && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <FileAudio className="w-4 h-4 text-blue-600" />
+                      <span className="text-sm font-medium text-blue-900">
+                        {selectedFile.name}
+                      </span>
+                    </div>
+                    <span className="text-xs text-blue-600">
+                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Transcription Button */}
+              {selectedFile && !transcription && (
+                <div className="flex justify-center">
+                  <Button
+                    onClick={transcribeUploadedFile}
+                    disabled={disabled || isTranscribing}
+                    className="w-full max-w-sm bg-primary hover:bg-primary/90 text-white py-3"
+                    size="lg"
+                  >
+                    {isTranscribing ? (
+                      <>
+                        <Upload className="w-5 h-5 mr-2 animate-spin" />
+                        Transcribing Audio...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-5 h-5 mr-2" />
+                        Transcribe Audio File
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+
+              {/* Clear Selection Button */}
+              {selectedFile && (
+                <div className="flex justify-center">
+                  <Button
+                    onClick={() => {
+                      setSelectedFile(null);
+                      setTranscription(null);
+                      setRecordingError(null);
+                    }}
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+              )}
+            </div>
           </Card>
         </TabsContent>
 

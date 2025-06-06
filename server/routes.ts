@@ -65,7 +65,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Transcribe audio using Whisper
-  app.post("/api/transcribe", upload.single('audio'), async (req: Request & { file?: Express.Multer.File }, res) => {
+  app.post("/api/transcribe-audio", upload.single('audio'), async (req: Request & { file?: Express.Multer.File }, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No audio file provided" });

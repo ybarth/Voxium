@@ -1,5 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { writeFileSync, unlinkSync, createReadStream } from "fs";
+import { join } from "path";
 import { storage } from "./storage";
 import OpenAI from "openai";
 import multer from "multer";
@@ -71,20 +73,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('Received audio file:', req.file.originalname, req.file.size, 'bytes', req.file.mimetype);
 
-      // Convert buffer to a stream and create a file-like object
-      const { Readable } = require('stream');
-      const audioStream = Readable.from(req.file.buffer);
-      audioStream.path = req.file.originalname || 'recording.webm';
+      // Write buffer to temporary file
+      const tempFileName = `temp_audio_${Date.now()}.webm`;
+      const tempFilePath = join(process.cwd(), tempFileName);
+      writeFileSync(tempFilePath, req.file.buffer);
 
-      console.log('Created audio stream for file:', audioStream.path);
+      console.log('Created temporary file:', tempFilePath);
 
-      // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-      const transcription = await openai.audio.transcriptions.create({
-        file: audioStream,
-        model: "whisper-1",
-        response_format: "verbose_json",
-        timestamp_granularities: ["word"]
-      });
+      let transcription;
+      try {
+        // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+        transcription = await openai.audio.transcriptions.create({
+          file: createReadStream(tempFilePath),
+          model: "whisper-1",
+          response_format: "verbose_json",
+          timestamp_granularities: ["word"]
+        });
+      } finally {
+        // Clean up temporary file
+        try {
+          unlinkSync(tempFilePath);
+        } catch (cleanupError) {
+          console.warn('Failed to clean up temp file:', cleanupError);
+        }
+      }
 
       // Process words into segments with confidence simulation
       // Note: Whisper doesn't provide confidence scores, so we simulate based on context

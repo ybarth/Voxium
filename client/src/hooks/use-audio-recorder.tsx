@@ -7,7 +7,7 @@ interface UseAudioRecorderReturn {
   audioLevel: number;
   duration: number;
   startRecording: () => Promise<void>;
-  stopRecording: () => Blob | null;
+  stopRecording: () => Promise<Blob | null>;
   pauseRecording: () => void;
   resumeRecording: () => void;
   audioBlob: Blob | null;
@@ -31,18 +31,19 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   const audioChunksRef = useRef<Blob[]>([]);
 
   const updateAudioLevel = useCallback(() => {
-    if (analyserRef.current && !isPaused) {
-      const level = getAudioLevel(analyserRef.current);
-      setAudioLevel(level);
-      
-      // Update duration
-      if (isRecording && !isPaused) {
+    if (isRecording) {
+      // Update duration regardless of analyzer
+      if (!isPaused) {
         const elapsed = (Date.now() - startTimeRef.current - pausedDurationRef.current) / 1000;
         setDuration(Math.floor(elapsed));
       }
-    }
-    
-    if (isRecording) {
+      
+      // Update audio level if analyzer is available
+      if (analyserRef.current && !isPaused) {
+        const level = getAudioLevel(analyserRef.current);
+        setAudioLevel(level);
+      }
+      
       animationRef.current = requestAnimationFrame(updateAudioLevel);
     }
   }, [isRecording, isPaused]);
@@ -154,32 +155,44 @@ export default function useAudioRecorder(): UseAudioRecorderReturn {
   }, [updateAudioLevel]);
 
   const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      setIsPaused(false);
-      setAudioLevel(0);
-      
-      // Clean up
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop());
-        streamRef.current = null;
+    return new Promise<Blob | null>((resolve) => {
+      if (mediaRecorderRef.current && isRecording) {
+        console.log('Stopping recording...');
+        
+        // Set up the onstop handler to resolve with the blob
+        mediaRecorderRef.current.onstop = () => {
+          console.log('Recording stopped, creating blob from', audioChunksRef.current.length, 'chunks');
+          const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          console.log('Created blob:', blob.size, 'bytes');
+          setAudioBlob(blob);
+          resolve(blob);
+        };
+        
+        mediaRecorderRef.current.stop();
+        setIsRecording(false);
+        setIsPaused(false);
+        setAudioLevel(0);
+        
+        // Clean up
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
+          streamRef.current = null;
+        }
+        
+        if (audioContextRef.current) {
+          audioContextRef.current.close();
+          audioContextRef.current = null;
+        }
+        
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current);
+          animationRef.current = null;
+        }
+      } else {
+        resolve(null);
       }
-      
-      if (audioContextRef.current) {
-        audioContextRef.current.close();
-        audioContextRef.current = null;
-      }
-      
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-        animationRef.current = null;
-      }
-      
-      return audioBlob;
-    }
-    return null;
-  }, [isRecording, audioBlob]);
+    });
+  }, [isRecording]);
 
   const pauseRecording = useCallback(() => {
     if (mediaRecorderRef.current && isRecording && !isPaused) {

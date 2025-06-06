@@ -35,21 +35,28 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   } = useAudioRecorder();
 
   const transcribeAudio = async (blob: Blob) => {
+    console.log('Starting transcription for blob:', blob.size, 'bytes');
     setIsTranscribing(true);
     try {
       const formData = new FormData();
       formData.append('audio', blob, 'recording.webm');
 
+      console.log('Sending transcription request...');
       const response = await fetch('/api/transcribe', {
         method: 'POST',
         body: formData,
       });
 
+      console.log('Transcription response status:', response.status);
       if (!response.ok) {
-        throw new Error('Transcription failed');
+        const errorText = await response.text();
+        console.error('Transcription error response:', errorText);
+        throw new Error(`Transcription failed: ${response.status} ${errorText}`);
       }
 
       const result = await response.json();
+      console.log('Transcription result:', result);
+      
       setTranscription({
         text: result.text,
         segments: result.segments || []
@@ -58,7 +65,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       console.error('Transcription error:', error);
       toast({
         title: "Transcription Failed",
-        description: "Unable to transcribe audio. Please try again.",
+        description: error instanceof Error ? error.message : "Unable to transcribe audio. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -82,7 +89,9 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   };
 
   const handleStopRecording = async () => {
-    const blob = stopRecording();
+    console.log('Handle stop recording called');
+    const blob = await stopRecording();
+    console.log('Got blob from stopRecording:', blob?.size || 0, 'bytes');
     if (blob) {
       await transcribeAudio(blob);
     }

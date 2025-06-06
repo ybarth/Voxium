@@ -1,32 +1,28 @@
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
-import useAudioRecorder from "@/hooks/use-audio-recorder";
-import { Mic, Square, Pause, Play, Upload, FileAudio } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { AudioSegment } from "@shared/schema";
-import LiveAudioVisualization from "@/components/live-audio-visualization";
-import SensitivitySlider from "@/components/sensitivity-slider";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Mic, Square, Play, Pause, Upload, FileAudio } from "lucide-react";
+import useAudioRecorder from "@/hooks/use-audio-recorder";
 import FileUpload from "@/components/file-upload";
+import SensitivitySlider from "@/components/sensitivity-slider";
+import LiveAudioVisualization from "@/components/live-audio-visualization";
+import { formatDuration } from "@/lib/audio-utils";
+import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
+import type { AudioSegment } from "@shared/schema";
 
 interface AudioRecorderProps {
   onSendMessage: (content: string, audioSegments?: AudioSegment[]) => void;
   disabled?: boolean;
 }
 
-export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorderProps) {
-  const [transcription, setTranscription] = useState<{
-    text: string;
-    segments: AudioSegment[];
-  } | null>(null);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const [recordingError, setRecordingError] = useState<string | null>(null);
-  const [inputMode, setInputMode] = useState<'record' | 'upload'>('record');
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const { toast } = useToast();
+interface TranscriptionResult {
+  text: string;
+  segments?: AudioSegment[];
+}
 
+export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorderProps) {
   const {
     isRecording,
     isPaused,
@@ -36,7 +32,6 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     stopRecording,
     pauseRecording,
     resumeRecording,
-    audioBlob,
     resetRecording,
     liveSegments,
     sensitivity,
@@ -44,117 +39,104 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     applyRetroactiveSensitivity
   } = useAudioRecorder();
 
-  // Retroactive reanalysis function for existing transcriptions
-  const handleReanalyzeTranscription = async () => {
-    if (!transcription?.segments) return;
-    
-    const reanalyzedSegments = applyRetroactiveSensitivity(transcription.segments);
-    setTranscription({
-      text: reanalyzedSegments.map(seg => seg.text).join(' '),
-      segments: reanalyzedSegments
-    });
-    
-    toast({
-      title: "Transcription Reanalyzed",
-      description: `Applied ${sensitivity}% sensitivity to existing chunks`
-    });
-  };
+  const [transcription, setTranscription] = useState<TranscriptionResult | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [inputMode, setInputMode] = useState<'record' | 'upload'>('record');
 
-  // Handle file upload selection
-  const handleFileSelect = (file: File) => {
-    setSelectedFile(file);
-    setRecordingError(null);
-    // Reset any existing transcription when new file is selected
-    setTranscription(null);
-  };
-
-  // Transcribe uploaded file
-  const transcribeUploadedFile = async () => {
-    if (!selectedFile) return;
-    
-    await transcribeAudio(selectedFile, selectedFile.name);
-  };
+  const chunkAnalyzer = new ChunkAnalyzer();
 
   const transcribeAudio = async (blob: Blob, filename?: string) => {
-    console.log('Starting transcription for blob:', blob.size, 'bytes');
     setIsTranscribing(true);
+    setRecordingError(null);
+
     try {
       const formData = new FormData();
       formData.append('audio', blob, filename || 'recording.webm');
 
-      console.log('Sending transcription request...');
-      const response = await fetch('/api/transcribe', {
+      const response = await fetch('/api/transcribe-audio', {
         method: 'POST',
         body: formData,
       });
 
-      console.log('Transcription response status:', response.status);
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Transcription error response:', errorText);
-        throw new Error(`Transcription failed: ${response.status} ${errorText}`);
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Transcription failed');
       }
 
       const result = await response.json();
-      console.log('Transcription result:', result);
-      
       setTranscription({
         text: result.text,
         segments: result.segments || []
       });
     } catch (error) {
       console.error('Transcription error:', error);
-      toast({
-        title: "Transcription Failed",
-        description: error instanceof Error ? error.message : "Unable to transcribe audio. Please try again.",
-        variant: "destructive",
-      });
+      setRecordingError(error instanceof Error ? error.message : 'Failed to transcribe audio');
     } finally {
       setIsTranscribing(false);
     }
   };
 
   const handleStartRecording = async () => {
+    setRecordingError(null);
+    setTranscription(null);
     try {
-      setRecordingError(null);
       await startRecording();
     } catch (error) {
-      console.error('Failed to start recording:', error);
       setRecordingError(error instanceof Error ? error.message : 'Failed to start recording');
-      toast({
-        title: "Recording Failed",
-        description: "Could not access microphone. Please check permissions and try again.",
-        variant: "destructive",
-      });
     }
   };
 
   const handleStopRecording = async () => {
-    console.log('Handle stop recording called');
-    const blob = await stopRecording();
-    console.log('Got blob from stopRecording:', blob?.size || 0, 'bytes');
-    if (blob) {
-      await transcribeAudio(blob);
+    try {
+      const blob = await stopRecording();
+      if (blob) {
+        await transcribeAudio(blob);
+      }
+    } catch (error) {
+      setRecordingError(error instanceof Error ? error.message : 'Failed to stop recording');
     }
   };
 
-  const handleSendTranscription = () => {
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file);
+    setTranscription(null);
+    setRecordingError(null);
+  };
+
+  const transcribeUploadedFile = async () => {
+    if (!selectedFile) return;
+    await transcribeAudio(selectedFile, selectedFile.name);
+  };
+
+  const handleReanalyzeTranscription = () => {
+    if (!transcription?.segments) return;
+
+    const reanalyzedSegments = chunkAnalyzer.reanalyzeSegments(
+      transcription.segments,
+      sensitivity
+    );
+
+    setTranscription({
+      ...transcription,
+      segments: reanalyzedSegments
+    });
+  };
+
+  const handleSendMessage = () => {
     if (transcription) {
       onSendMessage(transcription.text, transcription.segments);
       setTranscription(null);
+      setSelectedFile(null);
       resetRecording();
     }
   };
 
   const handleDiscardRecording = () => {
     setTranscription(null);
+    setSelectedFile(null);
     resetRecording();
-  };
-
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   return (
@@ -220,181 +202,64 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               />
             </div>
 
-      {/* Recording Controls */}
-      <div className="flex items-center justify-center space-x-4 mb-4">
-        {!isRecording && !transcription ? (
-          <Button
-            size="lg"
-            className="w-12 h-12 rounded-full bg-red-500 hover:bg-red-600"
-            onClick={handleStartRecording}
-            disabled={disabled}
-          >
-            <Mic className="w-5 h-5" />
-          </Button>
-        ) : isRecording ? (
-          <>
-            <Button
-              size="lg"
-              className="w-12 h-12 rounded-full bg-red-600"
-              onClick={handleStopRecording}
-              disabled={disabled}
-            >
-              <Square className="w-5 h-5" />
-            </Button>
-            <Button
-              size="default"
-              className="w-10 h-10 rounded-full"
-              variant="outline"
-              onClick={isPaused ? resumeRecording : pauseRecording}
-              disabled={disabled}
-            >
-              {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-            </Button>
-          </>
-        ) : (
-          <div className="flex space-x-2">
-            <Button
-              onClick={handleSendTranscription}
-              disabled={disabled}
-              className="bg-primary hover:bg-primary/90"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Send Message
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleDiscardRecording}
-              disabled={disabled}
-            >
-              Discard
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Live Audio Visualization with Real-time Colored Blocks */}
-      {isRecording && (
-        <Card className="min-h-12 bg-card p-3 mb-3">
-          <div className="flex flex-wrap gap-1 min-h-[32px] items-center">
-            {liveSegments.length === 0 ? (
-              <div className="flex items-center justify-center w-full h-8 text-xs text-muted-foreground">
-                Start speaking to see live segments...
-              </div>
-            ) : (
-              liveSegments.map((segment) => {
-                const getConfidenceColor = (confidence: number) => {
-                  if (confidence >= 85) return 'bg-confidence-high text-green-800';
-                  if (confidence >= 70) return 'bg-confidence-medium text-blue-800';
-                  return 'bg-confidence-low text-red-800';
-                };
-                
-                const getChunkReasonIcon = (reason: string) => {
-                  switch (reason) {
-                    case 'pause': return '⏸';
-                    case 'tone_drop': return '↘';
-                    case 'pitch_fall': return '↯';
-                    case 'energy_dip': return '◢';
-                    case 'spectral_shift': return '◆';
-                    case 'phrase_boundary': return '|';
-                    case 'forced_length': return '✂';
-                    default: return '●';
-                  }
-                };
-                
-                const getBorderColor = () => {
-                  if (segment.pauseData?.isSentenceEnd) return 'border-red-400';
-                  if (segment.pauseData?.isPhraseEnd) return 'border-yellow-400';
-                  if (segment.toneAnalysis?.isFalling) return 'border-blue-400';
-                  if (segment.toneAnalysis?.isRising) return 'border-green-400';
-                  return 'border-transparent';
-                };
-                
-                const segmentWidth = Math.max(30, Math.min(150, 
-                  segment.averageLevel * 1.5 + (segment.toneAnalysis?.energy || 0) * 0.3
-                ));
-                
-                return (
-                  <div
-                    key={segment.id}
-                    className={`inline-block px-2 py-1 text-xs rounded border transition-all duration-200 ${
-                      getConfidenceColor(segment.estimatedConfidence)
-                    } ${getBorderColor()} ${segment.isActive ? 'animate-pulse shadow-lg' : 'shadow-sm'}`}
-                    style={{ 
-                      minWidth: `${segmentWidth}px`,
-                      opacity: segment.isActive ? 1 : 0.85,
-                      transform: segment.isActive ? 'scale(1.02)' : 'scale(1)'
-                    }}
-                    title={`Chunk: ${segment.chunkReason} | Confidence: ${Math.round(segment.estimatedConfidence)}% | ${
-                      segment.toneAnalysis ? `Pitch: ${Math.round(segment.toneAnalysis.pitch)}Hz, Voice: ${Math.round(segment.toneAnalysis.voiceActivity)}%` : ''
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px]">
-                        {segment.isActive ? getChunkReasonIcon(segment.chunkReason) : `${Math.round(segment.estimatedConfidence)}%`}
-                      </span>
-                      {segment.pauseData?.isPhraseEnd && <span className="text-[8px] ml-1">|</span>}
-                      {segment.pauseData?.isSentenceEnd && <span className="text-[8px] ml-1">‖</span>}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-          
-          {/* Audio level indicator */}
-          <div className="flex items-end justify-center space-x-1 h-6 mt-2">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className={`w-1 rounded-full transition-all duration-100 ${
-                  audioLevel > i * 12.5 ? 'bg-primary' : 'bg-muted'
-                }`}
-                style={{
-                  height: `${Math.max(4, (audioLevel > i * 12.5 ? audioLevel / 8 : 1) * 16)}px`
-                }}
-              />
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* Transcription Preview */}
-      <Card className="bg-white p-3 min-h-[60px]">
-        <div className="text-xs text-muted-foreground mb-1">
-          {isTranscribing ? "Transcribing..." : transcription ? "Transcription" : "Live transcription"}
-        </div>
-        {isTranscribing ? (
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-        ) : transcription ? (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">{transcription.text}</p>
-            <div className="flex flex-wrap gap-1">
-              {transcription.segments.map((segment) => (
-                <span
-                  key={segment.order}
-                  className={`inline-block px-2 py-1 text-xs rounded ${
-                    segment.confidence >= 90
-                      ? 'bg-confidence-high text-green-800'
-                      : segment.confidence >= 75
-                      ? 'bg-confidence-medium text-yellow-800'
-                      : 'bg-confidence-low text-red-800'
-                  }`}
+            {/* Recording Controls */}
+            <div className="flex items-center justify-center space-x-4 mb-4">
+              {!isRecording && !transcription ? (
+                <Button
+                  size="lg"
+                  className="w-12 h-12 rounded-full bg-red-500 hover:bg-red-600"
+                  onClick={handleStartRecording}
+                  disabled={disabled}
                 >
-                  {segment.text}
-                </span>
-              ))}
+                  <Mic className="w-5 h-5" />
+                </Button>
+              ) : isRecording ? (
+                <>
+                  <Button
+                    size="lg"
+                    className="w-12 h-12 rounded-full bg-red-600"
+                    onClick={handleStopRecording}
+                    disabled={disabled}
+                  >
+                    <Square className="w-5 h-5" />
+                  </Button>
+                  <Button
+                    size="default"
+                    className="w-10 h-10 rounded-full"
+                    variant="outline"
+                    onClick={isPaused ? resumeRecording : pauseRecording}
+                    disabled={disabled}
+                  >
+                    {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                  </Button>
+                </>
+              ) : (
+                <div className="flex space-x-2">
+                  <Button
+                    onClick={handleSendMessage}
+                    disabled={disabled}
+                    className="bg-primary hover:bg-primary/90"
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    Send Message
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleDiscardRecording}
+                    disabled={disabled}
+                  >
+                    Discard
+                  </Button>
+                </div>
+              )}
             </div>
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground italic">
-            Transcription will appear here as you speak...
-          </p>
-        )}
-            </Card>
-          </TabsContent>
+
+            {/* Live Audio Visualization */}
+            {isRecording && (
+              <LiveAudioVisualization segments={liveSegments} />
+            )}
+          </Card>
+        </TabsContent>
 
         <TabsContent value="upload" className="space-y-4">
           <Card className="bg-muted/50 p-4">
@@ -406,6 +271,25 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   {selectedFile ? `File: ${selectedFile.name}` : "No file selected"}
                 </span>
               </div>
+            </div>
+
+            {/* Error Display */}
+            {recordingError && (
+              <div className="mb-3 p-2 bg-destructive/10 border border-destructive/20 rounded text-sm text-destructive">
+                {recordingError}
+              </div>
+            )}
+
+            {/* Sensitivity Slider */}
+            <div className="mb-4">
+              <SensitivitySlider
+                value={sensitivity}
+                onChange={setSensitivity}
+                onReanalyze={transcription ? handleReanalyzeTranscription : undefined}
+                disabled={disabled || isTranscribing}
+                showReanalyze={!!transcription}
+                vertical={false}
+              />
             </div>
 
             {/* File Upload Component */}

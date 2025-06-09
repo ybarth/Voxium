@@ -9,6 +9,7 @@ import FileUpload from "@/components/file-upload";
 import SensitivitySlider from "@/components/sensitivity-slider";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
 import TextToSpeechPlayer from "@/components/text-to-speech-player";
+import AudioTimeline from "@/components/audio-timeline";
 import { formatDuration } from "@/lib/audio-utils";
 import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
 import type { AudioSegment } from "@shared/schema";
@@ -51,6 +52,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [appendHistory, setAppendHistory] = useState<string[]>([]);
   const [selectedChunkIndex, setSelectedChunkIndex] = useState<number | null>(null);
   const [insertionMode, setInsertionMode] = useState<'end' | 'after-selected'>('end');
+  const [timelineCursorPosition, setTimelineCursorPosition] = useState<number>(0);
+  const [isPlayingFromCursor, setIsPlayingFromCursor] = useState(false);
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -82,30 +85,22 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       let appendedText: string;
       
       if (isAppendMode && allSegments.length > 0) {
-        // Use the insertion point based on the current selected chunk
-        let insertionPoint: number;
+        // Use timeline cursor position for insertion
+        const insertionPoint = timelineCursorPosition;
         
-        if (selectedChunkIndex !== null && selectedChunkIndex < allSegments.length) {
-          // Insert after the selected chunk
-          insertionPoint = selectedChunkIndex + 1;
-          console.log(`Inserting after chunk ${selectedChunkIndex} at position ${insertionPoint}`);
-        } else {
-          // Default to end if no valid selection
-          insertionPoint = allSegments.length;
-          console.log(`No valid chunk selected, appending to end at position ${insertionPoint}`);
-        }
+        console.log(`Timeline cursor insertion at position: ${insertionPoint}`);
         
-        // Split existing segments at insertion point
+        // Split existing segments at cursor position
         const segmentsBefore = allSegments.slice(0, insertionPoint);
         const segmentsAfter = allSegments.slice(insertionPoint);
         
-        console.log(`Segments before insertion: ${segmentsBefore.length}, after: ${segmentsAfter.length}`);
+        console.log(`Segments before cursor: ${segmentsBefore.length}, after cursor: ${segmentsAfter.length}`);
         
         // Create new segments with proper ordering
         const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
           ...seg,
           order: insertionPoint + index,
-          id: `inserted_${Date.now()}_${index}_${seg.id}`
+          id: `timeline_insert_${Date.now()}_${index}_${seg.id}`
         }));
         
         // Reorder segments that come after insertion point
@@ -121,13 +116,12 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         const orderedSegments = updatedSegments.sort((a, b) => a.order - b.order);
         appendedText = orderedSegments.map(seg => seg.text.trim()).join(' ');
         
-        console.log(`Final segment order: ${orderedSegments.map(s => s.order).join(', ')}`);
-        console.log(`Final text: ${appendedText}`);
+        console.log(`Timeline insertion complete. Final order: ${orderedSegments.map(s => s.order).join(', ')}`);
         
         // Update append history
         const updatedHistory = [...appendHistory];
-        if (selectedChunkIndex !== null && selectedChunkIndex < updatedHistory.length) {
-          updatedHistory.splice(selectedChunkIndex + 1, 0, newText);
+        if (insertionPoint < updatedHistory.length) {
+          updatedHistory.splice(insertionPoint, 0, newText);
         } else {
           updatedHistory.push(newText);
         }
@@ -236,6 +230,27 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     handleClearAll();
   };
 
+  // Timeline handlers
+  const handleTimelineSegmentsReorder = (newSegments: AudioSegment[]) => {
+    setAllSegments(newSegments);
+    const newText = newSegments.map(seg => seg.text.trim()).join(' ');
+    setCombinedText(newText);
+    console.log('Timeline segments reordered:', newSegments.map(s => s.order));
+  };
+
+  const handleTimelineInsertAt = (position: number) => {
+    setTimelineCursorPosition(position);
+    setIsAppendMode(true);
+    console.log('Timeline insert triggered at position:', position);
+  };
+
+  const handleTimelinePlayFromPosition = (position: number) => {
+    setTimelineCursorPosition(position);
+    setIsPlayingFromCursor(true);
+    console.log('Timeline play from position:', position);
+    // TODO: Implement actual audio playback from position
+  };
+
   return (
     <div className="space-y-4">
       {/* Prominent Action Buttons - Always at top when transcription exists */}
@@ -256,17 +271,14 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             <Button
               onClick={() => {
                 setIsAppendMode(true);
-                // Preserve the selected chunk index for proper insertion
-                const targetInsertionPoint = selectedChunkIndex;
-                setInsertionMode(targetInsertionPoint !== null ? 'after-selected' : 'end');
-                console.log('Setting append mode with insertion point:', targetInsertionPoint);
+                console.log('Setting append mode with timeline cursor at position:', timelineCursorPosition);
                 setTranscription(null);
               }}
               disabled={disabled || isTranscribing}
               className="bg-red-500 hover:bg-red-600 text-white font-bold px-8"
             >
-              {selectedChunkIndex !== null ? 
-                `Insert After Chunk ${selectedChunkIndex + 1}` : 
+              {timelineCursorPosition < allSegments.length ? 
+                `Insert at Position ${timelineCursorPosition}` : 
                 'Add to Message'}
             </Button>
             <Button

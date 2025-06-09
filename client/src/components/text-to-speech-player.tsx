@@ -384,6 +384,19 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                 className="w-full"
               />
             </div>
+            
+            {/* Keyboard Shortcuts Help */}
+            <div className="mt-4 p-3 bg-gray-50 border border-gray-200 rounded text-xs">
+              <h5 className="font-medium text-gray-700 mb-2">Keyboard Shortcuts</h5>
+              <div className="grid grid-cols-2 gap-2 text-gray-600">
+                <div>Space: Play/Pause</div>
+                <div>Esc: Stop</div>
+                <div>Ctrl+↑: Speed Up</div>
+                <div>Ctrl+↓: Speed Down</div>
+                <div>Alt+1-6: Quick Speed</div>
+                <div>←/→: Navigate</div>
+              </div>
+            </div>
           </div>
         </Card>
       )}

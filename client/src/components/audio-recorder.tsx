@@ -82,33 +82,43 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       let appendedText: string;
       
       if (isAppendMode && allSegments.length > 0) {
-        // Insert new segments at the specified position
+        // Determine insertion point based on selected chunk or default to end
         const insertionPoint = selectedChunkIndex !== null ? selectedChunkIndex + 1 : allSegments.length;
         
-        // Update segment ordering for insertion
+        // Create new segments array with proper insertion
         const beforeSegments = allSegments.slice(0, insertionPoint);
-        const afterSegments = allSegments.slice(insertionPoint).map(seg => ({
+        const afterSegments = allSegments.slice(insertionPoint);
+        
+        // Assign new order values for inserted segments
+        const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
+          ...seg,
+          order: insertionPoint + index,
+          id: `${seg.id}_inserted_${Date.now()}_${index}` // Ensure unique IDs
+        }));
+        
+        // Update order for segments that come after insertion point
+        const reorderedAfterSegments = afterSegments.map(seg => ({
           ...seg,
           order: seg.order + newSegments.length
         }));
         
-        const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
-          ...seg,
-          order: insertionPoint + index
-        }));
+        updatedSegments = [...beforeSegments, ...insertedSegments, ...reorderedAfterSegments];
         
-        updatedSegments = [...beforeSegments, ...insertedSegments, ...afterSegments];
-        
-        // Reconstruct text based on segment order
+        // Reconstruct text by properly ordering all segments
         const sortedSegments = updatedSegments.sort((a, b) => a.order - b.order);
-        appendedText = sortedSegments.map(seg => seg.text).join(' ');
         
-        // Track insertion in append history
-        setAppendHistory(prev => {
-          const newHistory = [...prev];
-          newHistory.splice(insertionPoint, 0, newText);
-          return newHistory;
-        });
+        // Create text array for proper sentence construction
+        const textParts = sortedSegments.map(seg => seg.text.trim());
+        appendedText = textParts.join(' ');
+        
+        // Update append history to reflect insertion position
+        const currentHistory = [...appendHistory];
+        if (selectedChunkIndex !== null && selectedChunkIndex < currentHistory.length) {
+          currentHistory.splice(selectedChunkIndex + 1, 0, newText);
+        } else {
+          currentHistory.push(newText);
+        }
+        setAppendHistory(currentHistory);
       } else {
         // First transcription or simple append
         updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
@@ -131,9 +141,11 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         segments: updatedSegments
       });
       
-      // Reset insertion state
-      setSelectedChunkIndex(null);
-      setInsertionMode('end');
+      // Maintain insertion context - don't reset if user made a focused insertion
+      if (selectedChunkIndex === null) {
+        setInsertionMode('end');
+      }
+      // Keep selectedChunkIndex for potential additional insertions at same position
     } catch (error) {
       console.error('Transcription error:', error);
       setRecordingError(error instanceof Error ? error.message : 'Failed to transcribe audio');
@@ -680,8 +692,16 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                     ))}
                   </div>
                   {selectedChunkIndex !== null && (
-                    <div className="mt-2 text-xs text-blue-700 bg-blue-50 p-2 rounded">
-                      ➤ New recording will be inserted after: "{transcription.segments[selectedChunkIndex]?.text}"
+                    <div className="mt-2 p-3 bg-blue-100 border-l-4 border-blue-500 rounded">
+                      <div className="text-sm font-semibold text-blue-800">
+                        Insertion Point Selected
+                      </div>
+                      <div className="text-xs text-blue-700 mt-1">
+                        New recording will be inserted after chunk {selectedChunkIndex + 1}: "{transcription.segments[selectedChunkIndex]?.text}"
+                      </div>
+                      <div className="text-xs text-blue-600 mt-2">
+                        Click "Add to Message" button to record at this position
+                      </div>
                     </div>
                   )}
                   {isAppendMode && (

@@ -13,8 +13,10 @@ import {
   Volume2,
   Settings,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Zap
 } from "lucide-react";
+import { EnhancedSpeechEngine, type SpeedPreset } from "@/lib/enhanced-speech-engine";
 import type { AudioSegment } from "@shared/schema";
 
 interface TextToSpeechPlayerProps {

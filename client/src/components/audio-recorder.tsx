@@ -322,6 +322,41 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     // TODO: Implement actual audio playback from position
   };
 
+  // Dual view system handlers
+  const handleViewChange = (view: ViewMode) => {
+    setCurrentView(view);
+    console.log('Switched to view:', view);
+  };
+
+  const handleSegmentSelect = (segmentIndex: number) => {
+    setSelectedSegmentIndex(segmentIndex);
+    setTimelineCursorPosition(segmentIndex);
+    console.log('Selected segment:', segmentIndex);
+  };
+
+  const handleWaveformPlayFromPosition = (position: number) => {
+    console.log('Waveform play from position:', position);
+    // Implement audio playback from specific time position
+  };
+
+  const handleWaveformInsertAt = (position: number, insertType: 'replace' | 'between') => {
+    console.log('Waveform insert at position:', position, 'type:', insertType);
+    
+    if (insertType === 'replace') {
+      // Replace segment at position
+      setTimelineCursorPosition(position);
+      setInsertionType('at');
+    } else {
+      // Insert between segments
+      setTimelineCursorPosition(position);
+      setInsertionType('after');
+    }
+    
+    // Start recording in append mode
+    setIsAppendMode(true);
+    setTranscription(null);
+  };
+
   return (
     <div className="space-y-4">
       {/* Prominent Action Buttons - Always at top when transcription exists */}
@@ -434,16 +469,28 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               </div>
             )}
 
-            {/* Chunking Parameters */}
+            {/* View Switcher */}
             <div className="mb-4">
-              <ChunkingParameters
-                config={chunkingConfig}
-                onConfigChange={handleChunkingConfigChange}
-                segments={transcription?.segments}
-                originalText={transcription?.text}
-                disabled={disabled || isRecording}
+              <ViewSwitcher
+                currentView={currentView}
+                onViewChange={handleViewChange}
+                hasAudio={!!audioBlob}
+                isRecording={isRecording}
               />
             </div>
+
+            {/* Chunking Parameters - Only show in chunks view */}
+            {currentView === 'chunks' && (
+              <div className="mb-4">
+                <ChunkingParameters
+                  config={chunkingConfig}
+                  onConfigChange={handleChunkingConfigChange}
+                  segments={transcription?.segments}
+                  originalText={transcription?.text}
+                  disabled={disabled || isRecording}
+                />
+              </div>
+            )}
 
             {/* Recording Controls */}
             <div className="flex items-center justify-center space-x-4 mb-4">
@@ -500,9 +547,24 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               )}
             </div>
 
-            {/* Live Audio Visualization */}
+            {/* Live Audio Visualization - Show based on current view */}
             {isRecording && (
-              <LiveAudioVisualization segments={liveSegments} />
+              <div className="mb-4">
+                {currentView === 'waveform' ? (
+                  <AudioWaveformView
+                    segments={[]}
+                    audioBlob={null}
+                    isRecording={true}
+                    audioLevel={audioLevel}
+                    onPlayFromPosition={() => {}}
+                    onInsertAt={() => {}}
+                    onSegmentSelect={() => {}}
+                    selectedSegmentIndex={0}
+                  />
+                ) : (
+                  <LiveAudioVisualization segments={liveSegments} />
+                )}
+              </div>
             )}
           </Card>
         </TabsContent>
@@ -653,37 +715,53 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             </div>
           ) : transcription ? (
             <div className="space-y-2">
-              <p className="text-sm whitespace-pre-wrap">{transcription.text}</p>
-              {transcription.segments && transcription.segments.length > 0 && (
-                <div className="pt-2 border-t">
-                  {chunkingConfig.mode === 'custom' ? (
-                    <div>
-                      <div className="mb-2 p-2 bg-purple-100 border border-purple-300 rounded text-sm text-purple-800">
-                        Custom Editing Mode Active - Mode: {chunkingConfig.mode} - Segments: {transcription.segments.length} - Use buttons or keyboard shortcuts (Alt+← Alt+→ Alt+X)
-                      </div>
-                      <CustomAudioTimeline
-                        segments={transcription.segments}
-                        onSegmentsReorder={handleTimelineSegmentsReorder}
-                        onInsertAt={handleTimelineInsertAt}
-                        onPlayFromPosition={handleTimelinePlayFromPosition}
-                        onCursorPositionChange={handleTimelineCursorPositionChange}
-                        isPlaying={isPlayingFromCursor}
-                        currentPlayPosition={timelineCursorPosition}
-                        isCustomMode={true}
-                      />
+              {/* Conditional view rendering based on currentView state */}
+              {currentView === 'chunks' ? (
+                <div className="space-y-2">
+                  <p className="text-sm whitespace-pre-wrap">{transcription.text}</p>
+                  {transcription.segments && transcription.segments.length > 0 && (
+                    <div className="pt-2 border-t">
+                      {chunkingConfig.mode === 'custom' ? (
+                        <div>
+                          <div className="mb-2 p-2 bg-purple-100 border border-purple-300 rounded text-sm text-purple-800">
+                            Custom Editing Mode Active - Mode: {chunkingConfig.mode} - Segments: {transcription.segments.length} - Use buttons or keyboard shortcuts (Alt+← Alt+→ Alt+X)
+                          </div>
+                          <CustomAudioTimeline
+                            segments={transcription.segments}
+                            onSegmentsReorder={handleTimelineSegmentsReorder}
+                            onInsertAt={handleTimelineInsertAt}
+                            onPlayFromPosition={handleTimelinePlayFromPosition}
+                            onCursorPositionChange={handleTimelineCursorPositionChange}
+                            isPlaying={isPlayingFromCursor}
+                            currentPlayPosition={timelineCursorPosition}
+                            isCustomMode={true}
+                          />
+                        </div>
+                      ) : (
+                        <AudioTimeline
+                          segments={transcription.segments}
+                          onSegmentsReorder={handleTimelineSegmentsReorder}
+                          onInsertAt={handleTimelineInsertAt}
+                          onPlayFromPosition={handleTimelinePlayFromPosition}
+                          onCursorPositionChange={handleTimelineCursorPositionChange}
+                          isPlaying={isPlayingFromCursor}
+                          currentPlayPosition={timelineCursorPosition}
+                        />
+                      )}
                     </div>
-                  ) : (
-                    <AudioTimeline
-                      segments={transcription.segments}
-                      onSegmentsReorder={handleTimelineSegmentsReorder}
-                      onInsertAt={handleTimelineInsertAt}
-                      onPlayFromPosition={handleTimelinePlayFromPosition}
-                      onCursorPositionChange={handleTimelineCursorPositionChange}
-                      isPlaying={isPlayingFromCursor}
-                      currentPlayPosition={timelineCursorPosition}
-                    />
                   )}
                 </div>
+              ) : (
+                <AudioWaveformView
+                  segments={transcription.segments || []}
+                  audioBlob={audioBlob}
+                  isRecording={false}
+                  audioLevel={audioLevel}
+                  onPlayFromPosition={handleWaveformPlayFromPosition}
+                  onInsertAt={handleWaveformInsertAt}
+                  onSegmentSelect={handleSegmentSelect}
+                  selectedSegmentIndex={selectedSegmentIndex}
+                />
               )}
 
               {/* Final Action Buttons */}

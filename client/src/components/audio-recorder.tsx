@@ -50,8 +50,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [combinedText, setCombinedText] = useState("");
   const [isAppendMode, setIsAppendMode] = useState(false);
   const [appendHistory, setAppendHistory] = useState<string[]>([]);
-  const [selectedChunkIndex, setSelectedChunkIndex] = useState<number | null>(null);
-  const [insertionMode, setInsertionMode] = useState<'end' | 'after-selected'>('end');
+
   const [timelineCursorPosition, setTimelineCursorPosition] = useState<number>(0);
   const [isPlayingFromCursor, setIsPlayingFromCursor] = useState(false);
 
@@ -371,14 +370,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   >
                     <Mic className="w-5 h-5" />
                   </Button>
-                  {isAppendMode && (
-                    <div className="text-xs text-center text-blue-700 font-medium">
-                      {selectedChunkIndex !== null ? 
-                        `Recording will insert after chunk ${selectedChunkIndex + 1}` :
-                        'Recording will append to end'
-                      }
-                    </div>
-                  )}
+
                 </div>
               ) : isRecording ? (
                 <>
@@ -540,93 +532,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           </div>
         )}
 
-        {/* Insertion Controls - Prominently placed when transcription exists */}
-        {transcription && (
-          <Card className="p-3 mb-2 bg-yellow-50 border-2 border-yellow-300"
-            style={{ order: -1 }} // Force to top
-          >
-            <div className={`text-lg font-semibold mb-3 ${isAppendMode ? 'text-blue-800' : 'text-green-800'}`}>
-              🎤 Add More Audio
-            </div>
-            
-            <div className={`text-sm mb-3 ${isAppendMode ? 'text-blue-700' : 'text-green-700'}`}>
-              {isAppendMode ? 
-                (selectedChunkIndex !== null ? 
-                  `✨ Insert Mode: Next recording will be inserted after chunk ${selectedChunkIndex + 1}` :
-                  '📝 Append Mode: Next recording will be added to the end'
-                ) :
-                'Choose where to add your new audio recording:'
-              }
-            </div>
-            
-            {!isAppendMode && (
-              <div className="flex flex-wrap gap-3 mb-3">
-                <Button
-                  onClick={() => {
-                    setSelectedChunkIndex(null);
-                    setIsAppendMode(true);
-                    setInsertionMode('end');
-                  }}
-                  disabled={disabled}
-                  size="default"
-                  className="bg-green-600 hover:bg-green-700 text-white font-medium"
-                >
-                  ➕ Add to End
-                </Button>
-                {transcription.segments && transcription.segments.length > 0 && (
-                  <Button
-                    onClick={() => {
-                      setSelectedChunkIndex(0);
-                      setIsAppendMode(true);
-                      setInsertionMode('after-selected');
-                    }}
-                    disabled={disabled}
-                    size="default"
-                    variant="outline"
-                    className="border-green-600 text-green-700 hover:bg-green-50 font-medium"
-                  >
-                    ⬅️ Insert at Beginning
-                  </Button>
-                )}
-              </div>
-            )}
 
-            {isAppendMode && (
-              <div className="flex flex-wrap gap-3 mb-3">
-                <Button
-                  onClick={() => {
-                    setIsAppendMode(false);
-                    setSelectedChunkIndex(null);
-                    setInsertionMode('end');
-                  }}
-                  size="default"
-                  variant="outline"
-                  className="border-blue-600 text-blue-700 hover:bg-blue-50 font-medium"
-                >
-                  ❌ Cancel Insert Mode
-                </Button>
-                <Button
-                  onClick={() => {
-                    setSelectedChunkIndex(null);
-                    setInsertionMode('end');
-                  }}
-                  disabled={selectedChunkIndex === null}
-                  size="default"
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium"
-                >
-                  🔄 Change to End
-                </Button>
-              </div>
-            )}
-
-            <div className={`text-sm font-medium p-2 rounded ${isAppendMode ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
-              {isAppendMode ? 
-                '🎙️ Now start recording or upload audio to insert at the selected position' :
-                '👆 Click any segment below to select an insertion point, or use buttons above'
-              }
-            </div>
-          </Card>
-        )}
 
         
 

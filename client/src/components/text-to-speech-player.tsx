@@ -38,8 +38,8 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [showSettings, setShowSettings] = useState(false);
-  const [speechSynthesis, setSpeechSynthesis] = useState<SpeechSynthesis | null>(null);
-  const [currentUtterance, setCurrentUtterance] = useState<SpeechSynthesisUtterance | null>(null);
+  const [enhancedEngine, setEnhancedEngine] = useState<EnhancedSpeechEngine | null>(null);
+  const [speedPresets] = useState<SpeedPreset[]>([]);
 
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>({
     voiceId: '',
@@ -48,10 +48,12 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     volume: 0.8
   });
 
-  // Initialize speech synthesis and load voices
+  // Initialize enhanced speech engine and load voices
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      setSpeechSynthesis(window.speechSynthesis);
+      // Initialize enhanced speech engine
+      const engine = new EnhancedSpeechEngine();
+      setEnhancedEngine(engine);
       
       const loadVoices = () => {
         const voices = window.speechSynthesis.getVoices();
@@ -72,49 +74,42 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       
       return () => {
         window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+        engine.stop();
       };
     }
   }, []);
 
   // Stop current speech when component unmounts or becomes invisible
   useEffect(() => {
-    if (!isVisible && speechSynthesis && isPlaying) {
-      speechSynthesis.cancel();
+    if (!isVisible && enhancedEngine && isPlaying) {
+      enhancedEngine.stop();
       setIsPlaying(false);
-      setCurrentUtterance(null);
     }
-  }, [isVisible, speechSynthesis, isPlaying]);
+  }, [isVisible, enhancedEngine, isPlaying]);
 
-  const speakSegment = useCallback((segmentIndex: number) => {
-    if (!speechSynthesis || !segments[segmentIndex]) return;
+  const speakSegment = useCallback(async (segmentIndex: number) => {
+    if (!enhancedEngine || !segments[segmentIndex]) return;
 
-    // Cancel any ongoing speech
-    speechSynthesis.cancel();
+    // Stop any ongoing speech
+    enhancedEngine.stop();
 
     const segment = segments[segmentIndex];
-    const utterance = new SpeechSynthesisUtterance(segment.text);
     
     // Find selected voice
     const selectedVoice = availableVoices.find(voice => voice.name === voiceSettings.voiceId);
-    if (selectedVoice) {
-      utterance.voice = selectedVoice;
-    }
+    
+    // Set the speed on the enhanced engine
+    enhancedEngine.setSpeed(voiceSettings.rate);
 
-    // Apply voice settings
-    utterance.rate = voiceSettings.rate;
-    utterance.pitch = voiceSettings.pitch;
-    utterance.volume = voiceSettings.volume;
-
-    // Set up event handlers
-    utterance.onstart = () => {
+    try {
       setIsPlaying(true);
       setCurrentSegmentIndex(segmentIndex);
       onCurrentSegmentChange?.(segmentIndex);
-    };
 
-    utterance.onend = () => {
+      // Speak using enhanced engine with 6x speed support
+      await enhancedEngine.speak(segment.text, selectedVoice);
+      
       setIsPlaying(false);
-      setCurrentUtterance(null);
       
       // Auto-advance to next segment
       if (segmentIndex < segments.length - 1) {
@@ -122,17 +117,11 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
           speakSegment(segmentIndex + 1);
         }, 500); // Brief pause between segments
       }
-    };
-
-    utterance.onerror = (event) => {
-      console.error('Speech synthesis error:', event);
+    } catch (error) {
+      console.error('Speech synthesis error:', error);
       setIsPlaying(false);
-      setCurrentUtterance(null);
-    };
-
-    setCurrentUtterance(utterance);
-    speechSynthesis.speak(utterance);
-  }, [speechSynthesis, segments, availableVoices, voiceSettings]);
+    }
+  }, [enhancedEngine, segments, availableVoices, voiceSettings, onCurrentSegmentChange]);
 
   const handlePlay = () => {
     if (!isPlaying) {
@@ -141,17 +130,16 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   };
 
   const handlePause = () => {
-    if (speechSynthesis && isPlaying) {
-      speechSynthesis.pause();
+    if (enhancedEngine && isPlaying) {
+      enhancedEngine.pause();
       setIsPlaying(false);
     }
   };
 
   const handleStop = () => {
-    if (speechSynthesis) {
-      speechSynthesis.cancel();
+    if (enhancedEngine) {
+      enhancedEngine.stop();
       setIsPlaying(false);
-      setCurrentUtterance(null);
     }
   };
 
@@ -196,6 +184,60 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   const handleVolumeChange = (value: number[]) => {
     setVoiceSettings(prev => ({ ...prev, volume: value[0] }));
   };
+
+  // Keyboard shortcuts for speed control
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isVisible || showSettings) return;
+      
+      // Only trigger if not typing in an input field
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      
+      switch (e.key) {
+        case 'ArrowUp':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const newSpeed = Math.min(voiceSettings.rate + 0.25, 6.0);
+            setVoiceSettings(prev => ({ ...prev, rate: newSpeed }));
+          }
+          break;
+        case 'ArrowDown':
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            const newSpeed = Math.max(voiceSettings.rate - 0.25, 0.5);
+            setVoiceSettings(prev => ({ ...prev, rate: newSpeed }));
+          }
+          break;
+        case '1':
+        case '2':
+        case '3':
+        case '4':
+        case '5':
+        case '6':
+          if (e.altKey) {
+            e.preventDefault();
+            const speed = parseInt(e.key);
+            setVoiceSettings(prev => ({ ...prev, rate: speed }));
+          }
+          break;
+        case ' ':
+          e.preventDefault();
+          if (isPlaying) {
+            handlePause();
+          } else {
+            handlePlay();
+          }
+          break;
+        case 'Escape':
+          e.preventDefault();
+          handleStop();
+          break;
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isVisible, showSettings, voiceSettings.rate, isPlaying]);
 
   if (!isVisible || segments.length === 0) {
     return null;
@@ -256,19 +298,61 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
               </Select>
             </div>
 
-            {/* Speed Control */}
+            {/* Enhanced Speed Control */}
             <div>
-              <label className="text-xs text-gray-600 mb-1 block">
-                Speed: {voiceSettings.rate.toFixed(1)}x
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs text-gray-600">
+                  Speed: {voiceSettings.rate.toFixed(1)}x
+                </label>
+                <div className="flex items-center space-x-1">
+                  <Zap className="w-3 h-3 text-amber-500" />
+                  <span className="text-xs text-amber-600 font-medium">
+                    {voiceSettings.rate >= 6.0 ? 'MAX' : 
+                     voiceSettings.rate >= 4.0 ? 'ULTRA' : 
+                     voiceSettings.rate >= 3.0 ? 'FAST' : 
+                     voiceSettings.rate >= 2.0 ? 'QUICK' : 'NORMAL'}
+                  </span>
+                </div>
+              </div>
+              
+              {/* Speed Slider with 6x support */}
               <Slider
                 value={[voiceSettings.rate]}
                 onValueChange={handleRateChange}
                 min={0.5}
-                max={2.0}
-                step={0.1}
-                className="w-full"
+                max={6.0}
+                step={0.25}
+                className="w-full mb-2"
               />
+              
+              {/* Speed Presets */}
+              <div className="grid grid-cols-4 gap-1 mt-2">
+                {enhancedEngine?.getSpeedPresets().slice(0, 8).map((preset) => (
+                  <Button
+                    key={preset.value}
+                    variant={Math.abs(voiceSettings.rate - preset.value) < 0.1 ? "default" : "outline"}
+                    size="sm"
+                    className="text-xs p-1 h-6"
+                    onClick={() => setVoiceSettings(prev => ({ ...prev, rate: preset.value }))}
+                    title={preset.description}
+                  >
+                    {preset.value}x
+                  </Button>
+                ))}
+              </div>
+              
+              {/* Speed warning for ultra-high speeds */}
+              {voiceSettings.rate >= 4.0 && (
+                <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-700">
+                  <div className="flex items-center space-x-1">
+                    <Zap className="w-3 h-3" />
+                    <span className="font-medium">Ultra-High Speed</span>
+                  </div>
+                  <div className="mt-1">
+                    Requires advanced processing. Best for experienced speed readers.
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Pitch Control */}

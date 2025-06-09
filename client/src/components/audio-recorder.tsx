@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Mic, Square, Play, Pause, Upload, FileAudio } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown } from "lucide-react";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
 import FileUpload from "@/components/file-upload";
 import SensitivitySlider from "@/components/sensitivity-slider";
@@ -53,6 +54,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
   const [timelineCursorPosition, setTimelineCursorPosition] = useState<number>(0);
   const [isPlayingFromCursor, setIsPlayingFromCursor] = useState(false);
+  const [insertionType, setInsertionType] = useState<'at' | 'before' | 'after'>('at');
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -84,22 +86,35 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       let appendedText: string;
       
       if (isAppendMode && allSegments.length > 0) {
-        // Use timeline cursor position for insertion
-        const insertionPoint = timelineCursorPosition;
+        // Calculate insertion point based on cursor position and insertion type
+        let insertionPoint: number;
         
-        console.log(`Timeline cursor insertion at position: ${insertionPoint}`);
+        switch (insertionType) {
+          case 'before':
+            insertionPoint = timelineCursorPosition;
+            break;
+          case 'after':
+            insertionPoint = Math.min(timelineCursorPosition + 1, allSegments.length);
+            break;
+          case 'at':
+          default:
+            insertionPoint = timelineCursorPosition;
+            break;
+        }
         
-        // Split existing segments at cursor position
+        console.log(`Timeline ${insertionType} insertion at position: ${insertionPoint} (cursor: ${timelineCursorPosition})`);
+        
+        // Split existing segments at insertion point
         const segmentsBefore = allSegments.slice(0, insertionPoint);
         const segmentsAfter = allSegments.slice(insertionPoint);
         
-        console.log(`Segments before cursor: ${segmentsBefore.length}, after cursor: ${segmentsAfter.length}`);
+        console.log(`Segments before: ${segmentsBefore.length}, after: ${segmentsAfter.length}`);
         
         // Create new segments with proper ordering
         const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
           ...seg,
           order: insertionPoint + index,
-          id: `timeline_insert_${Date.now()}_${index}_${seg.id}`
+          id: `${insertionType}_insert_${Date.now()}_${index}_${seg.id}`
         }));
         
         // Reorder segments that come after insertion point
@@ -115,7 +130,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         const orderedSegments = updatedSegments.sort((a, b) => a.order - b.order);
         appendedText = orderedSegments.map(seg => seg.text.trim()).join(' ');
         
-        console.log(`Timeline insertion complete. Final order: ${orderedSegments.map(s => s.order).join(', ')}`);
+        console.log(`${insertionType} insertion complete. Final order: ${orderedSegments.map(s => s.order).join(', ')}`);
         
         // Update append history
         const updatedHistory = [...appendHistory];
@@ -269,17 +284,29 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               Discard
             </Button>
             <div className="flex items-center space-x-3">
-              <Button
-                onClick={() => {
-                  setIsAppendMode(true);
-                  console.log('Setting append mode with timeline cursor at position:', timelineCursorPosition);
-                  setTranscription(null);
-                }}
-                disabled={disabled || isTranscribing}
-                className="bg-red-500 hover:bg-red-600 text-white font-bold px-8"
-              >
-                Insert at Position
-              </Button>
+              <div className="flex items-center space-x-2">
+                <Select value={insertionType} onValueChange={(value: 'at' | 'before' | 'after') => setInsertionType(value)}>
+                  <SelectTrigger className="w-[130px] h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="at">Insert At</SelectItem>
+                    <SelectItem value="before">Insert Before</SelectItem>
+                    <SelectItem value="after">Insert After</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  onClick={() => {
+                    setIsAppendMode(true);
+                    console.log(`Setting append mode: ${insertionType} at timeline cursor position:`, timelineCursorPosition);
+                    setTranscription(null);
+                  }}
+                  disabled={disabled || isTranscribing}
+                  className="bg-red-500 hover:bg-red-600 text-white font-bold px-6"
+                >
+                  Record
+                </Button>
+              </div>
               <div className="flex items-center space-x-2 px-3 py-2 bg-blue-100 border border-blue-300 rounded-lg">
                 <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
                 <span className="text-sm font-medium text-blue-800">

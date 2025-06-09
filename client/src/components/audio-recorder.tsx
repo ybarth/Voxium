@@ -147,11 +147,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         segments: updatedSegments
       });
       
-      // Maintain insertion context - don't reset if user made a focused insertion
-      if (selectedChunkIndex === null) {
-        setInsertionMode('end');
-      }
-      // Keep selectedChunkIndex for potential additional insertions at same position
+      // Reset append mode after transcription
+      setIsAppendMode(false);
     } catch (error) {
       console.error('Transcription error:', error);
       setRecordingError(error instanceof Error ? error.message : 'Failed to transcribe audio');
@@ -220,8 +217,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     setSelectedFile(null);
     setIsAppendMode(false);
     setAppendHistory([]);
-    setSelectedChunkIndex(null);
-    setInsertionMode('end');
+    setTimelineCursorPosition(0);
+    setIsPlayingFromCursor(false);
     resetRecording();
   };
 
@@ -271,19 +268,27 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             >
               Discard
             </Button>
-            <Button
-              onClick={() => {
-                setIsAppendMode(true);
-                console.log('Setting append mode with timeline cursor at position:', timelineCursorPosition);
-                setTranscription(null);
-              }}
-              disabled={disabled || isTranscribing}
-              className="bg-red-500 hover:bg-red-600 text-white font-bold px-8"
-            >
-              {timelineCursorPosition < allSegments.length ? 
-                `Insert at Position ${timelineCursorPosition}` : 
-                'Add to Message'}
-            </Button>
+            <div className="flex items-center space-x-3">
+              <Button
+                onClick={() => {
+                  setIsAppendMode(true);
+                  console.log('Setting append mode with timeline cursor at position:', timelineCursorPosition);
+                  setTranscription(null);
+                }}
+                disabled={disabled || isTranscribing}
+                className="bg-red-500 hover:bg-red-600 text-white font-bold px-8"
+              >
+                Insert at Position
+              </Button>
+              <div className="flex items-center space-x-2 px-3 py-2 bg-blue-100 border border-blue-300 rounded-lg">
+                <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium text-blue-800">
+                  {timelineCursorPosition < allSegments.length ? 
+                    `Chunk ${timelineCursorPosition + 1}` : 
+                    'End of timeline'}
+                </span>
+              </div>
+            </div>
             <Button
               onClick={handleSendMessage}
               disabled={disabled || isTranscribing}

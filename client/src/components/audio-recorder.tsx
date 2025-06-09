@@ -7,12 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown } from "lucide-react";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
 import FileUpload from "@/components/file-upload";
-import SensitivitySlider from "@/components/sensitivity-slider";
+import ChunkingParameters from "@/components/chunking-parameters";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
 import TextToSpeechPlayer from "@/components/text-to-speech-player";
 import AudioTimeline from "@/components/audio-timeline";
 import { formatDuration } from "@/lib/audio-utils";
 import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
+import { ChunkingProcessor, DEFAULT_CHUNKING_CONFIG, type ChunkingConfig } from "@/lib/chunking-config";
 import type { AudioSegment } from "@shared/schema";
 
 interface AudioRecorderProps {
@@ -36,10 +37,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     pauseRecording,
     resumeRecording,
     resetRecording,
-    liveSegments,
-    sensitivity,
-    setSensitivity,
-    applyRetroactiveSensitivity
+    liveSegments
   } = useAudioRecorder();
 
   const [transcription, setTranscription] = useState<TranscriptionResult | null>(null);
@@ -55,6 +53,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [timelineCursorPosition, setTimelineCursorPosition] = useState<number>(0);
   const [isPlayingFromCursor, setIsPlayingFromCursor] = useState(false);
   const [insertionType, setInsertionType] = useState<'at' | 'before' | 'after'>('at');
+  const [chunkingConfig, setChunkingConfig] = useState<ChunkingConfig>(DEFAULT_CHUNKING_CONFIG);
+  const [chunkingProcessor] = useState(() => new ChunkingProcessor(chunkingConfig));
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -264,6 +264,26 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     console.log('Text-to-speech segment changed to:', segmentIndex);
   };
 
+  const handleChunkingConfigChange = (newConfig: ChunkingConfig) => {
+    setChunkingConfig(newConfig);
+    chunkingProcessor.updateConfig(newConfig);
+    
+    // Immediately reprocess segments if transcription exists
+    if (transcription && transcription.segments) {
+      const reprocessedSegments = chunkingProcessor.processSegments(
+        transcription.segments, 
+        transcription.text
+      );
+      
+      setTranscription({
+        text: reprocessedSegments.map(seg => seg.text).join(' '),
+        segments: reprocessedSegments
+      });
+      
+      console.log('Chunking config changed, reprocessed segments:', reprocessedSegments.length);
+    }
+  };
+
   const handleTimelinePlayFromPosition = (position: number) => {
     setTimelineCursorPosition(position);
     setIsPlayingFromCursor(true);
@@ -383,15 +403,14 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               </div>
             )}
 
-            {/* Sensitivity Slider */}
+            {/* Chunking Parameters */}
             <div className="mb-4">
-              <SensitivitySlider
-                value={sensitivity}
-                onChange={setSensitivity}
-                onReanalyze={transcription ? handleReanalyzeTranscription : undefined}
+              <ChunkingParameters
+                config={chunkingConfig}
+                onConfigChange={handleChunkingConfigChange}
+                segments={transcription?.segments}
+                originalText={transcription?.text}
                 disabled={disabled || isRecording}
-                showReanalyze={!!transcription}
-                vertical={false}
               />
             </div>
 
@@ -476,15 +495,14 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               </div>
             )}
 
-            {/* Sensitivity Slider */}
+            {/* Chunking Parameters */}
             <div className="mb-4">
-              <SensitivitySlider
-                value={sensitivity}
-                onChange={setSensitivity}
-                onReanalyze={transcription ? handleReanalyzeTranscription : undefined}
+              <ChunkingParameters
+                config={chunkingConfig}
+                onConfigChange={handleChunkingConfigChange}
+                segments={transcription?.segments}
+                originalText={transcription?.text}
                 disabled={disabled || isTranscribing}
-                showReanalyze={!!transcription}
-                vertical={false}
               />
             </div>
 

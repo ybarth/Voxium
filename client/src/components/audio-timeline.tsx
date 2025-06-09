@@ -29,17 +29,17 @@ export default function AudioTimeline({
   isPlaying = false,
   currentPlayPosition = 0
 }: AudioTimelineProps) {
-  const [cursor, setCursor] = useState<TimelineCursor>({ position: 0, isVisible: true });
   const [draggedSegment, setDraggedSegment] = useState<number | null>(null);
   const [dragOverPosition, setDragOverPosition] = useState<number | null>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
 
-  // Update cursor position based on playback
+  // Use currentPlayPosition from props as the cursor position
+  const cursor = { position: currentPlayPosition, isVisible: true };
+
+  // Update parent when cursor position changes due to user interaction
   useEffect(() => {
-    if (isPlaying && currentPlayPosition < segments.length) {
-      setCursor(prev => ({ ...prev, position: currentPlayPosition }));
-    }
-  }, [isPlaying, currentPlayPosition, segments.length]);
+    // Sync with parent's timeline cursor position
+  }, [currentPlayPosition]);
 
   const handleSegmentDragStart = (index: number, e: React.DragEvent) => {
     setDraggedSegment(index);
@@ -78,7 +78,7 @@ export default function AudioTimeline({
     
     // Update cursor if it was affected by the move
     if (cursor.position === draggedSegment) {
-      setCursor(prev => ({ ...prev, position: insertIndex }));
+      onCursorPositionChange(insertIndex);
     }
     
     setDraggedSegment(null);
@@ -87,8 +87,7 @@ export default function AudioTimeline({
 
   const handleCursorMove = (newPosition: number) => {
     const clampedPosition = Math.max(0, Math.min(newPosition, segments.length));
-    setCursor({ position: clampedPosition, isVisible: true });
-    // Notify parent component of cursor position change
+    // Notify parent component of cursor position change immediately
     onCursorPositionChange(clampedPosition);
   };
 

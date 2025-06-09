@@ -10,6 +10,7 @@ interface AudioTimelineProps {
   onSegmentsReorder: (newSegments: AudioSegment[]) => void;
   onInsertAt: (position: number) => void;
   onPlayFromPosition: (position: number) => void;
+  onCursorPositionChange: (position: number) => void;
   isPlaying?: boolean;
   currentPlayPosition?: number;
 }
@@ -24,6 +25,7 @@ export default function AudioTimeline({
   onSegmentsReorder,
   onInsertAt,
   onPlayFromPosition,
+  onCursorPositionChange,
   isPlaying = false,
   currentPlayPosition = 0
 }: AudioTimelineProps) {
@@ -84,7 +86,10 @@ export default function AudioTimeline({
   };
 
   const handleCursorMove = (newPosition: number) => {
-    setCursor({ position: Math.max(0, Math.min(newPosition, segments.length)), isVisible: true });
+    const clampedPosition = Math.max(0, Math.min(newPosition, segments.length));
+    setCursor({ position: clampedPosition, isVisible: true });
+    // Notify parent component of cursor position change
+    onCursorPositionChange(clampedPosition);
   };
 
   const handlePlayFromCursor = () => {

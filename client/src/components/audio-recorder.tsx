@@ -239,9 +239,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   };
 
   const handleTimelineInsertAt = (position: number) => {
-    setTimelineCursorPosition(position);
     setIsAppendMode(true);
     console.log('Timeline insert triggered at position:', position);
+  };
+
+  const handleTimelineCursorPositionChange = (position: number) => {
+    setTimelineCursorPosition(position);
+    console.log('Timeline cursor moved to position:', position);
   };
 
   const handleTimelinePlayFromPosition = (position: number) => {
@@ -664,6 +668,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                     onSegmentsReorder={handleTimelineSegmentsReorder}
                     onInsertAt={handleTimelineInsertAt}
                     onPlayFromPosition={handleTimelinePlayFromPosition}
+                    onCursorPositionChange={handleTimelineCursorPositionChange}
                     isPlaying={isPlayingFromCursor}
                     currentPlayPosition={timelineCursorPosition}
                   />

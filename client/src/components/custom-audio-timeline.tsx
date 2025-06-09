@@ -32,6 +32,8 @@ export default function CustomAudioTimeline({
   currentPlayPosition = 0,
   isCustomMode = false
 }: CustomAudioTimelineProps) {
+  // Debug logging
+  console.log('CustomAudioTimeline render:', { isCustomMode, segmentsCount: segments.length });
   const [draggedSegment, setDraggedSegment] = useState<number | null>(null);
   const [dragOverPosition, setDragOverPosition] = useState<number | null>(null);
   const [focusedSegment, setFocusedSegment] = useState<number | null>(null);
@@ -306,7 +308,7 @@ export default function CustomAudioTimeline({
       <div ref={timelineRef} className="relative">
         <div className="flex flex-col space-y-2">
           {segments.map((segment, index) => (
-            <div key={segment.id} className="relative">
+            <div key={`segment-${segment.id}-${index}`} className="relative">
               {/* Cursor indicator */}
               {cursor.position === index && cursor.isVisible && (
                 <div className="absolute -left-1 top-0 w-1 h-full bg-blue-500 rounded z-10">

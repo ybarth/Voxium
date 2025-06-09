@@ -138,7 +138,7 @@ export default function AudioTimeline({
       <div ref={timelineRef} className="relative">
         <div className="flex flex-col space-y-2">
           {segments.map((segment, index) => (
-            <div key={segment.id} className="relative">
+            <div key={`timeline-segment-${segment.id}-${index}`} className="relative">
               {/* Cursor indicator */}
               {cursor.position === index && cursor.isVisible && (
                 <div className="absolute -left-1 top-0 w-1 h-full bg-blue-500 rounded z-10">

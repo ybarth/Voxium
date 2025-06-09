@@ -110,9 +110,6 @@ export default function ChunkingParameters({
         <div className="flex items-center space-x-2">
           <Settings2 className="w-4 h-4 text-slate-600" />
           <span className="text-sm font-medium text-slate-700">Chunking Parameters</span>
-          <Badge variant="outline" className="text-xs">
-            {config.mode}
-          </Badge>
         </div>
         <div className="flex items-center space-x-2">
           <Button

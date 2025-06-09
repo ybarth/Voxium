@@ -395,7 +395,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
         <div className="max-h-40 overflow-y-auto space-y-1">
           {segments.map((segment, index) => (
             <div
-              key={segment.id}
+              key={`tts-segment-${segment.id}-${index}`}
               onClick={() => handleSegmentClick(index)}
               className={`p-2 rounded-lg border cursor-pointer transition-all ${
                 index === currentSegmentIndex

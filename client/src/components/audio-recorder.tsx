@@ -213,6 +213,45 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
   return (
     <div className="space-y-4">
+      {/* Prominent Action Buttons - Always at top when transcription exists */}
+      {transcription && (
+        <div className="sticky top-0 z-10 bg-white p-4 border-2 border-red-300 rounded-lg shadow-lg">
+          <div className="text-center text-sm font-semibold text-red-800 mb-3">
+            Transcription Complete - Choose Next Action
+          </div>
+          <div className="flex justify-center space-x-4">
+            <Button
+              variant="outline"
+              onClick={handleClearAll}
+              disabled={disabled || isTranscribing}
+              className="text-red-600 hover:text-red-700 border-red-300"
+            >
+              Discard
+            </Button>
+            <Button
+              onClick={() => {
+                setIsAppendMode(true);
+                setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
+                setTranscription(null);
+              }}
+              disabled={disabled || isTranscribing}
+              className="bg-red-500 hover:bg-red-600 text-white font-bold px-8"
+            >
+              {selectedChunkIndex !== null ? 
+                `Insert After Chunk ${selectedChunkIndex + 1}` : 
+                'Add to Message'}
+            </Button>
+            <Button
+              onClick={handleSendMessage}
+              disabled={disabled || isTranscribing}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+            >
+              Send Message
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Input Mode Tabs */}
       <Tabs value={inputMode} onValueChange={(value) => setInputMode(value as 'record' | 'upload')}>
         <TabsList className="grid w-full grid-cols-2">
@@ -467,7 +506,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
         {/* Text-to-Speech Player - Above transcription */}
         {transcription && transcription.segments && transcription.segments.length > 0 && (
-          <div className="mb-4 max-h-[40vh] overflow-y-auto">
+          <div className="mb-2 max-h-[25vh] overflow-y-auto">
             <TextToSpeechPlayer
               segments={transcription.segments}
               isVisible={true}
@@ -478,7 +517,9 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
         {/* Insertion Controls - Prominently placed when transcription exists */}
         {transcription && (
-          <Card className={`p-4 mb-4 border-2 ${isAppendMode ? 'bg-blue-50 border-blue-300' : 'bg-green-50 border-green-300'}`}>
+          <Card className="p-3 mb-2 bg-yellow-50 border-2 border-yellow-300"
+            style={{ order: -1 }} // Force to top
+          >
             <div className={`text-lg font-semibold mb-3 ${isAppendMode ? 'text-blue-800' : 'text-green-800'}`}>
               🎤 Add More Audio
             </div>
@@ -567,7 +608,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         {/* Transcription Preview - Common for both tabs */}
         <Card className={`bg-white p-3 transition-all duration-300 ${
           transcription && transcription.segments && transcription.segments.length > 0 
-            ? 'min-h-[40px] max-h-[30vh] overflow-y-auto' 
+            ? 'min-h-[40px] max-h-[40vh] overflow-y-auto' 
             : 'min-h-[60px]'
         }`}>
           <div className="flex items-center justify-between mb-1">

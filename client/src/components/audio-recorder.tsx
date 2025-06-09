@@ -12,6 +12,8 @@ import LiveAudioVisualization from "@/components/live-audio-visualization";
 import TextToSpeechPlayer from "@/components/text-to-speech-player";
 import AudioTimeline from "@/components/audio-timeline";
 import CustomAudioTimeline from "@/components/custom-audio-timeline";
+import AudioWaveformView from "@/components/audio-waveform-view";
+import ViewSwitcher, { type ViewMode } from "@/components/view-switcher";
 import { formatDuration } from "@/lib/audio-utils";
 import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
 import { ChunkingProcessor, DEFAULT_CHUNKING_CONFIG, type ChunkingConfig } from "@/lib/chunking-config";
@@ -38,7 +40,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     pauseRecording,
     resumeRecording,
     resetRecording,
-    liveSegments
+    liveSegments,
+    audioBlob: hookAudioBlob
   } = useAudioRecorder();
 
   const [transcription, setTranscription] = useState<TranscriptionResult | null>(null);
@@ -56,6 +59,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [insertionType, setInsertionType] = useState<'at' | 'before' | 'after'>('at');
   const [chunkingConfig, setChunkingConfig] = useState<ChunkingConfig>(DEFAULT_CHUNKING_CONFIG);
   const [chunkingProcessor] = useState(() => new ChunkingProcessor(chunkingConfig));
+  
+  // Dual view system state
+  const [currentView, setCurrentView] = useState<ViewMode>('chunks');
+  const [selectedSegmentIndex, setSelectedSegmentIndex] = useState<number>(0);
+  
+  // Use audio blob from hook, but maintain local state for file uploads
+  const audioBlob = hookAudioBlob || selectedFile;
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -175,7 +185,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
   const handleStartRecording = async () => {
     setRecordingError(null);
-    // Don't clear transcription - allow appending
+    // Auto-switch to waveform view when recording starts
+    setCurrentView('waveform');
     try {
       await startRecording();
     } catch (error) {
@@ -188,6 +199,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       const blob = await stopRecording();
       if (blob) {
         await transcribeAudio(blob);
+        // Auto-switch to chunks view when transcription is complete
+        setCurrentView('chunks');
       }
     } catch (error) {
       setRecordingError(error instanceof Error ? error.message : 'Failed to stop recording');

@@ -82,43 +82,56 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       let appendedText: string;
       
       if (isAppendMode && allSegments.length > 0) {
-        // Determine insertion point based on selected chunk or default to end
-        const insertionPoint = selectedChunkIndex !== null ? selectedChunkIndex + 1 : allSegments.length;
+        // Use the insertion point based on the current selected chunk
+        let insertionPoint: number;
         
-        // Create new segments array with proper insertion
-        const beforeSegments = allSegments.slice(0, insertionPoint);
-        const afterSegments = allSegments.slice(insertionPoint);
+        if (selectedChunkIndex !== null && selectedChunkIndex < allSegments.length) {
+          // Insert after the selected chunk
+          insertionPoint = selectedChunkIndex + 1;
+          console.log(`Inserting after chunk ${selectedChunkIndex} at position ${insertionPoint}`);
+        } else {
+          // Default to end if no valid selection
+          insertionPoint = allSegments.length;
+          console.log(`No valid chunk selected, appending to end at position ${insertionPoint}`);
+        }
         
-        // Assign new order values for inserted segments
+        // Split existing segments at insertion point
+        const segmentsBefore = allSegments.slice(0, insertionPoint);
+        const segmentsAfter = allSegments.slice(insertionPoint);
+        
+        console.log(`Segments before insertion: ${segmentsBefore.length}, after: ${segmentsAfter.length}`);
+        
+        // Create new segments with proper ordering
         const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
           ...seg,
           order: insertionPoint + index,
-          id: `${seg.id}_inserted_${Date.now()}_${index}` // Ensure unique IDs
+          id: `inserted_${Date.now()}_${index}_${seg.id}`
         }));
         
-        // Update order for segments that come after insertion point
-        const reorderedAfterSegments = afterSegments.map(seg => ({
+        // Reorder segments that come after insertion point
+        const reorderedAfterSegments = segmentsAfter.map(seg => ({
           ...seg,
           order: seg.order + newSegments.length
         }));
         
-        updatedSegments = [...beforeSegments, ...insertedSegments, ...reorderedAfterSegments];
+        // Combine all segments in proper order
+        updatedSegments = [...segmentsBefore, ...insertedSegments, ...reorderedAfterSegments];
         
-        // Reconstruct text by properly ordering all segments
-        const sortedSegments = updatedSegments.sort((a, b) => a.order - b.order);
+        // Reconstruct complete text from all segments
+        const orderedSegments = updatedSegments.sort((a, b) => a.order - b.order);
+        appendedText = orderedSegments.map(seg => seg.text.trim()).join(' ');
         
-        // Create text array for proper sentence construction
-        const textParts = sortedSegments.map(seg => seg.text.trim());
-        appendedText = textParts.join(' ');
+        console.log(`Final segment order: ${orderedSegments.map(s => s.order).join(', ')}`);
+        console.log(`Final text: ${appendedText}`);
         
-        // Update append history to reflect insertion position
-        const currentHistory = [...appendHistory];
-        if (selectedChunkIndex !== null && selectedChunkIndex < currentHistory.length) {
-          currentHistory.splice(selectedChunkIndex + 1, 0, newText);
+        // Update append history
+        const updatedHistory = [...appendHistory];
+        if (selectedChunkIndex !== null && selectedChunkIndex < updatedHistory.length) {
+          updatedHistory.splice(selectedChunkIndex + 1, 0, newText);
         } else {
-          currentHistory.push(newText);
+          updatedHistory.push(newText);
         }
-        setAppendHistory(currentHistory);
+        setAppendHistory(updatedHistory);
       } else {
         // First transcription or simple append
         updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
@@ -243,7 +256,10 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             <Button
               onClick={() => {
                 setIsAppendMode(true);
-                setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
+                // Preserve the selected chunk index for proper insertion
+                const targetInsertionPoint = selectedChunkIndex;
+                setInsertionMode(targetInsertionPoint !== null ? 'after-selected' : 'end');
+                console.log('Setting append mode with insertion point:', targetInsertionPoint);
                 setTranscription(null);
               }}
               disabled={disabled || isTranscribing}
@@ -278,26 +294,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         </TabsList>
 
         <TabsContent value="record" className="space-y-4">
-          {/* Append Mode Indicator */}
-          {isAppendMode && (
-            <Card className="bg-blue-50 border-blue-200 p-3">
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 rounded-full bg-blue-500" />
-                <span className="text-sm font-medium text-blue-800">
-                  {selectedChunkIndex !== null ? 
-                    `Insert Mode: Next recording will be inserted after chunk ${selectedChunkIndex + 1}` :
-                    'Append Mode: Next recording will be added to the end'
-                  }
-                </span>
-              </div>
-              <div className="text-xs text-blue-600 mt-1">
-                Current segments: {allSegments.length} | Total text: {combinedText.length} characters
-              </div>
-              <div className="text-xs text-blue-600 mt-1">
-                Click "Start Recording" below to record additional audio
-              </div>
-            </Card>
-          )}
+
 
           <Card className="bg-muted/50 p-4">
             <div className="flex items-center justify-between mb-3">

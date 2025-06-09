@@ -535,32 +535,31 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               )}
 
               {/* Action Buttons - Inside transcription area for immediate visibility */}
-              <div className="flex justify-between items-center mt-4 p-3 bg-gray-50 rounded-lg border-t">
-                <div className="flex space-x-2">
-                  <Button
-                    variant="outline"
-                    onClick={handleClearAll}
-                    disabled={disabled || isTranscribing}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                  >
-                    Discard All
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      // Activate append mode for insertion recording
-                      setIsAppendMode(true);
-                      setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
-                      setTranscription(null);
-                    }}
-                    disabled={disabled || isTranscribing}
-                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                  >
-                    {selectedChunkIndex !== null ? 
-                      `Insert After Chunk ${selectedChunkIndex + 1}` : 
-                      'Add to End'}
-                  </Button>
-                </div>
+              <div className="flex items-center justify-center space-x-3 mt-4 p-3 bg-gray-50 rounded-lg border-t">
+                <Button
+                  variant="outline"
+                  onClick={handleClearAll}
+                  disabled={disabled || isTranscribing}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50 min-w-[100px]"
+                >
+                  Discard
+                </Button>
+                
+                <Button
+                  onClick={() => {
+                    // Activate append mode for insertion recording
+                    setIsAppendMode(true);
+                    setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
+                    setTranscription(null);
+                  }}
+                  disabled={disabled || isTranscribing}
+                  className="bg-red-500 hover:bg-red-600 text-white min-w-[140px]"
+                >
+                  {selectedChunkIndex !== null ? 
+                    `Insert After Chunk ${selectedChunkIndex + 1}` : 
+                    'Add to Message'}
+                </Button>
+                
                 <Button
                   onClick={handleSendMessage}
                   disabled={disabled || isTranscribing}

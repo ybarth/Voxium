@@ -659,76 +659,14 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               <p className="text-sm whitespace-pre-wrap">{transcription.text}</p>
               {transcription.segments && transcription.segments.length > 0 && (
                 <div className="pt-2 border-t">
-                  <div className="text-xs text-muted-foreground mb-2">
-                    Audio Segments ({transcription.segments.length})
-                  </div>
-                  <div className="text-xs text-blue-600 mb-2">
-                    Click a segment to select insertion point for new recordings
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {transcription.segments
-                      .sort((a, b) => a.order - b.order)
-                      .map((segment, index) => (
-                      <div
-                        key={segment.id}
-                        onClick={() => {
-                          if (isAppendMode) {
-                            // In append mode, just update selection
-                            setSelectedChunkIndex(selectedChunkIndex === index ? null : index);
-                          } else {
-                            // Not in append mode, activate insertion
-                            setSelectedChunkIndex(index);
-                            setIsAppendMode(true);
-                            setInsertionMode('after-selected');
-                          }
-                        }}
-                        className={`inline-block px-2 py-1 text-xs rounded cursor-pointer transition-all relative ${
-                          selectedChunkIndex === index 
-                            ? "ring-2 ring-blue-500 bg-blue-100 text-blue-800" 
-                            : segment.confidence >= 90 ? "bg-confidence-high text-white hover:bg-opacity-80" :
-                              segment.confidence >= 75 ? "bg-confidence-medium text-white hover:bg-opacity-80" :
-                              "bg-confidence-low text-gray-800 hover:bg-opacity-80"
-                        }`}
-                        title={`${segment.confidence}% confidence • Click to select insertion point`}
-                      >
-                        {segment.text}
-                        {selectedChunkIndex === index && (
-                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center">
-                            <div className="w-1 h-1 bg-white rounded-full" />
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                  {selectedChunkIndex !== null && (
-                    <div className="mt-2 p-3 bg-blue-100 border-l-4 border-blue-500 rounded">
-                      <div className="text-sm font-semibold text-blue-800">
-                        Insertion Point Selected
-                      </div>
-                      <div className="text-xs text-blue-700 mt-1">
-                        New recording will be inserted after chunk {selectedChunkIndex + 1}: "{transcription.segments[selectedChunkIndex]?.text}"
-                      </div>
-                      <div className="text-xs text-blue-600 mt-2">
-                        Click "Add to Message" button to record at this position
-                      </div>
-                    </div>
-                  )}
-                  {isAppendMode && (
-                    <div className="mt-2 flex justify-center">
-                      <Button
-                        onClick={() => {
-                          setIsAppendMode(false);
-                          setSelectedChunkIndex(null);
-                          setInsertionMode('end');
-                        }}
-                        size="sm"
-                        variant="outline"
-                        className="text-xs"
-                      >
-                        Cancel Insert Mode
-                      </Button>
-                    </div>
-                  )}
+                  <AudioTimeline
+                    segments={transcription.segments}
+                    onSegmentsReorder={handleTimelineSegmentsReorder}
+                    onInsertAt={handleTimelineInsertAt}
+                    onPlayFromPosition={handleTimelinePlayFromPosition}
+                    isPlaying={isPlayingFromCursor}
+                    currentPlayPosition={timelineCursorPosition}
+                  />
                 </div>
               )}
 

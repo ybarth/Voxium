@@ -49,6 +49,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [combinedText, setCombinedText] = useState("");
   const [isAppendMode, setIsAppendMode] = useState(false);
   const [appendHistory, setAppendHistory] = useState<string[]>([]);
+  const [selectedChunkIndex, setSelectedChunkIndex] = useState<number | null>(null);
+  const [insertionMode, setInsertionMode] = useState<'end' | 'after-selected'>('end');
 
   const chunkAnalyzer = new ChunkAnalyzer();
 
@@ -72,42 +74,66 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
       const result = await response.json();
       
-      // Handle new transcription with append mode support
+      // Handle new transcription with insertion support
       const newText = result.text;
       const newSegments = result.segments || [];
       
-      // Update segments with proper ordering
-      const updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
-        ...seg,
-        order: allSegments.length + index
-      }))];
-      
-      setAllSegments(updatedSegments);
-      
-      // Handle text combination with smart formatting
+      let updatedSegments: AudioSegment[];
       let appendedText: string;
-      if (isAppendMode && combinedText) {
-        // Add proper sentence continuation punctuation
-        const trimmedExisting = combinedText.trim();
-        const needsPunctuation = !trimmedExisting.match(/[.!?]$/);
-        const separator = needsPunctuation ? ". " : " ";
-        appendedText = `${trimmedExisting}${separator}${newText}`;
+      
+      if (isAppendMode && allSegments.length > 0) {
+        // Insert new segments at the specified position
+        const insertionPoint = selectedChunkIndex !== null ? selectedChunkIndex + 1 : allSegments.length;
         
-        // Track append history
-        setAppendHistory(prev => [...prev, newText]);
+        // Update segment ordering for insertion
+        const beforeSegments = allSegments.slice(0, insertionPoint);
+        const afterSegments = allSegments.slice(insertionPoint).map(seg => ({
+          ...seg,
+          order: seg.order + newSegments.length
+        }));
+        
+        const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
+          ...seg,
+          order: insertionPoint + index
+        }));
+        
+        updatedSegments = [...beforeSegments, ...insertedSegments, ...afterSegments];
+        
+        // Reconstruct text based on segment order
+        const sortedSegments = updatedSegments.sort((a, b) => a.order - b.order);
+        appendedText = sortedSegments.map(seg => seg.text).join(' ');
+        
+        // Track insertion in append history
+        setAppendHistory(prev => {
+          const newHistory = [...prev];
+          newHistory.splice(insertionPoint, 0, newText);
+          return newHistory;
+        });
       } else {
-        // First transcription
-        appendedText = newText;
-        setAppendHistory([newText]);
+        // First transcription or simple append
+        updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
+          ...seg,
+          order: allSegments.length + index
+        }))];
+        
+        appendedText = isAppendMode && combinedText ? 
+          `${combinedText.trim()} ${newText}` : newText;
+        
+        setAppendHistory(isAppendMode ? prev => [...prev, newText] : [newText]);
         setIsAppendMode(false);
       }
       
+      setAllSegments(updatedSegments);
       setCombinedText(appendedText);
       
       setTranscription({
         text: appendedText,
         segments: updatedSegments
       });
+      
+      // Reset insertion state
+      setSelectedChunkIndex(null);
+      setInsertionMode('end');
     } catch (error) {
       console.error('Transcription error:', error);
       setRecordingError(error instanceof Error ? error.message : 'Failed to transcribe audio');
@@ -176,6 +202,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     setSelectedFile(null);
     setIsAppendMode(false);
     setAppendHistory([]);
+    setSelectedChunkIndex(null);
+    setInsertionMode('end');
     resetRecording();
   };
 
@@ -468,21 +496,41 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   <div className="text-xs text-muted-foreground mb-2">
                     Audio Segments ({transcription.segments.length})
                   </div>
+                  <div className="text-xs text-blue-600 mb-2">
+                    Click a segment to select insertion point for new recordings
+                  </div>
                   <div className="flex flex-wrap gap-1">
-                    {transcription.segments.map((segment) => (
+                    {transcription.segments
+                      .sort((a, b) => a.order - b.order)
+                      .map((segment, index) => (
                       <div
                         key={segment.id}
-                        className={`inline-block px-2 py-1 text-xs rounded ${
-                          segment.confidence >= 90 ? "bg-confidence-high text-white" :
-                          segment.confidence >= 75 ? "bg-confidence-medium text-white" :
-                          "bg-confidence-low text-gray-800"
+                        onClick={() => {
+                          setSelectedChunkIndex(selectedChunkIndex === index ? null : index);
+                        }}
+                        className={`inline-block px-2 py-1 text-xs rounded cursor-pointer transition-all relative ${
+                          selectedChunkIndex === index 
+                            ? "ring-2 ring-blue-500 bg-blue-100 text-blue-800" 
+                            : segment.confidence >= 90 ? "bg-confidence-high text-white hover:bg-opacity-80" :
+                              segment.confidence >= 75 ? "bg-confidence-medium text-white hover:bg-opacity-80" :
+                              "bg-confidence-low text-gray-800 hover:bg-opacity-80"
                         }`}
-                        title={`${segment.confidence}% confidence`}
+                        title={`${segment.confidence}% confidence • Click to select insertion point`}
                       >
                         {segment.text}
+                        {selectedChunkIndex === index && (
+                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full flex items-center justify-center">
+                            <div className="w-1 h-1 bg-white rounded-full" />
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
+                  {selectedChunkIndex !== null && (
+                    <div className="mt-2 text-xs text-blue-700 bg-blue-50 p-2 rounded">
+                      ➤ New recording will be inserted after: "{transcription.segments[selectedChunkIndex]?.text}"
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -513,14 +561,17 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             <Button
               variant="outline"
               onClick={() => {
-                // Activate append mode and reset UI for new recording
+                // Activate append mode for insertion recording
                 setIsAppendMode(true);
+                setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
                 setTranscription(null);
               }}
               disabled={disabled || isTranscribing}
               className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
             >
-              + Add Recording
+              {selectedChunkIndex !== null ? 
+                `Insert After Chunk ${selectedChunkIndex + 1}` : 
+                'Add to End'}
             </Button>
           </div>
           <Button

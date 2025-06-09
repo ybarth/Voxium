@@ -269,14 +269,28 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const handleChunkingConfigChange = (newConfig: ChunkingConfig) => {
     console.log('Changing chunking mode from', chunkingConfig.mode, 'to', newConfig.mode);
     console.log('New config:', newConfig);
+    
+    // Clear base segments when switching away from custom mode to force reprocessing
+    if (chunkingConfig.mode === 'custom' && newConfig.mode !== 'custom') {
+      newConfig.custom.baseSegments = [];
+      console.log('Cleared base segments when leaving custom mode');
+    }
+    
+    // When switching TO custom mode, clear base segments to force fresh cadence processing
+    if (chunkingConfig.mode !== 'custom' && newConfig.mode === 'custom') {
+      newConfig.custom.baseSegments = [];
+      console.log('Cleared base segments when entering custom mode');
+    }
+    
     setChunkingConfig(newConfig);
     chunkingProcessor.updateConfig(newConfig);
     
-    // Immediately reprocess segments if transcription exists
-    if (transcription && transcription.segments) {
+    // Use the original segments for reprocessing to avoid corrupted state
+    if (transcription && allSegments.length > 0) {
+      console.log('Reprocessing from original segments:', allSegments.length);
       const reprocessedSegments = chunkingProcessor.processSegments(
-        transcription.segments, 
-        transcription.text
+        allSegments, 
+        combinedText || transcription.text
       );
       
       setTranscription({
@@ -630,16 +644,21 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               {transcription.segments && transcription.segments.length > 0 && (
                 <div className="pt-2 border-t">
                   {chunkingConfig.mode === 'custom' ? (
-                    <CustomAudioTimeline
-                      segments={transcription.segments}
-                      onSegmentsReorder={handleTimelineSegmentsReorder}
-                      onInsertAt={handleTimelineInsertAt}
-                      onPlayFromPosition={handleTimelinePlayFromPosition}
-                      onCursorPositionChange={handleTimelineCursorPositionChange}
-                      isPlaying={isPlayingFromCursor}
-                      currentPlayPosition={timelineCursorPosition}
-                      isCustomMode={true}
-                    />
+                    <div>
+                      <div className="mb-2 p-2 bg-purple-100 border border-purple-300 rounded text-sm text-purple-800">
+                        Custom Editing Mode Active - Mode: {chunkingConfig.mode} - Segments: {transcription.segments.length} - Use buttons or keyboard shortcuts (Alt+← Alt+→ Alt+X)
+                      </div>
+                      <CustomAudioTimeline
+                        segments={transcription.segments}
+                        onSegmentsReorder={handleTimelineSegmentsReorder}
+                        onInsertAt={handleTimelineInsertAt}
+                        onPlayFromPosition={handleTimelinePlayFromPosition}
+                        onCursorPositionChange={handleTimelineCursorPositionChange}
+                        isPlaying={isPlayingFromCursor}
+                        currentPlayPosition={timelineCursorPosition}
+                        isCustomMode={true}
+                      />
+                    </div>
                   ) : (
                     <AudioTimeline
                       segments={transcription.segments}

@@ -52,8 +52,9 @@ export const DEFAULT_CHUNKING_CONFIG: ChunkingConfig = {
 export class ChunkingProcessor {
   constructor(private config: ChunkingConfig) {}
 
-  updateConfig(newConfig: Partial<ChunkingConfig>) {
-    this.config = { ...this.config, ...newConfig };
+  updateConfig(newConfig: ChunkingConfig) {
+    console.log('ChunkingProcessor: Updating config from', this.config.mode, 'to', newConfig.mode);
+    this.config = newConfig;
   }
 
   processSegments(segments: AudioSegment[], originalText: string): AudioSegment[] {
@@ -106,11 +107,18 @@ export class ChunkingProcessor {
     
     // If we have base segments from custom editing, use those
     if (baseSegments.length > 0) {
+      console.log('Using stored base segments for custom mode:', baseSegments.length);
       return baseSegments;
     }
     
     // Otherwise, fall back to cadence-based processing as starting point
-    return this.processCadenceChunking(segments);
+    console.log('No base segments, falling back to cadence processing for custom mode');
+    const cadenceSegments = this.processCadenceChunking(segments);
+    
+    // Store these as base segments for custom editing
+    this.config.custom.baseSegments = cadenceSegments;
+    
+    return cadenceSegments;
   }
 
   private findClauseBoundaries(text: string): number[] {

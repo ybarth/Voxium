@@ -310,7 +310,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               <div className="flex items-center space-x-2 px-3 py-2 bg-blue-100 border border-blue-300 rounded-lg">
                 <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
                 <span className="text-sm font-medium text-blue-800">
-                  {timelineCursorPosition < allSegments.length ? 
+                  {transcription?.segments && timelineCursorPosition < transcription.segments.length ? 
                     `Chunk ${timelineCursorPosition + 1}` : 
                     'End of timeline'}
                 </span>

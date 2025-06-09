@@ -44,30 +44,42 @@ export default function CustomAudioTimeline({
 
   // Keyboard shortcuts for custom mode
   useEffect(() => {
-    if (!isCustomMode) return;
+    if (!isCustomMode) {
+      console.log('Custom mode disabled, no keyboard shortcuts');
+      return;
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      console.log('Key pressed:', e.key, 'Alt:', e.altKey, 'Focused segment:', focusedSegment);
+      
       if (!e.altKey || focusedSegment === null) return;
 
       switch (e.key) {
         case 'ArrowLeft':
           e.preventDefault();
+          console.log('Executing merge previous for segment', focusedSegment);
           handleMergePrevious(focusedSegment);
           break;
         case 'ArrowRight':
           e.preventDefault();
+          console.log('Executing merge next for segment', focusedSegment);
           handleMergeNext(focusedSegment);
           break;
         case 'x':
         case 'X':
           e.preventDefault();
+          console.log('Executing split for segment', focusedSegment);
           handleSplitSegment(focusedSegment);
           break;
       }
     };
 
+    console.log('Attaching keyboard shortcuts for custom mode');
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      console.log('Removing keyboard shortcuts');
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isCustomMode, focusedSegment, segments]);
 
   const handleCursorMove = (newPosition: number) => {
@@ -372,15 +384,17 @@ export default function CustomAudioTimeline({
                   
                   {/* Custom mode editing controls */}
                   {isCustomMode && (
-                    <div className="flex flex-col space-y-1 ml-3">
+                    <div className="flex flex-col space-y-1 ml-3 bg-purple-50 border border-purple-200 rounded p-1">
+                      <div className="text-xs text-purple-600 mb-1">Edit</div>
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
+                          console.log('Split button clicked for segment', index);
                           handleSplitSegment(index);
                         }}
-                        className="text-xs px-2 py-1 h-6"
+                        className="text-xs px-2 py-1 h-6 bg-white hover:bg-purple-100"
                         title="Split chunk (Alt+X)"
                       >
                         <Scissors className="w-3 h-3" />
@@ -392,12 +406,13 @@ export default function CustomAudioTimeline({
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
+                            console.log('Merge previous button clicked for segment', index);
                             handleMergePrevious(index);
                           }}
-                          className="text-xs px-2 py-1 h-6"
+                          className="text-xs px-2 py-1 h-6 bg-white hover:bg-purple-100"
                           title="Merge with previous (Alt+←)"
                         >
-                          ←
+                          ← Merge
                         </Button>
                       )}
                       
@@ -407,12 +422,13 @@ export default function CustomAudioTimeline({
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
+                            console.log('Merge next button clicked for segment', index);
                             handleMergeNext(index);
                           }}
-                          className="text-xs px-2 py-1 h-6"
+                          className="text-xs px-2 py-1 h-6 bg-white hover:bg-purple-100"
                           title="Merge with next (Alt+→)"
                         >
-                          →
+                          Merge →
                         </Button>
                       )}
                     </div>

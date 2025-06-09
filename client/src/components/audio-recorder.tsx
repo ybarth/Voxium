@@ -267,6 +267,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   };
 
   const handleChunkingConfigChange = (newConfig: ChunkingConfig) => {
+    console.log('Changing chunking mode from', chunkingConfig.mode, 'to', newConfig.mode);
+    console.log('New config:', newConfig);
     setChunkingConfig(newConfig);
     chunkingProcessor.updateConfig(newConfig);
     

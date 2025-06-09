@@ -533,6 +533,42 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   )}
                 </div>
               )}
+
+              {/* Action Buttons - Inside transcription area for immediate visibility */}
+              <div className="flex justify-between items-center mt-4 p-3 bg-gray-50 rounded-lg border-t">
+                <div className="flex space-x-2">
+                  <Button
+                    variant="outline"
+                    onClick={handleClearAll}
+                    disabled={disabled || isTranscribing}
+                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  >
+                    Discard All
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      // Activate append mode for insertion recording
+                      setIsAppendMode(true);
+                      setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
+                      setTranscription(null);
+                    }}
+                    disabled={disabled || isTranscribing}
+                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                  >
+                    {selectedChunkIndex !== null ? 
+                      `Insert After Chunk ${selectedChunkIndex + 1}` : 
+                      'Add to End'}
+                  </Button>
+                </div>
+                <Button
+                  onClick={handleSendMessage}
+                  disabled={disabled || isTranscribing}
+                  className="min-w-[120px] bg-primary"
+                >
+                  Send Message
+                </Button>
+              </div>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground italic">
@@ -545,44 +581,6 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         </Card>
 
       </Tabs>
-
-      {/* Action Buttons - Outside tabs to ensure visibility */}
-      {transcription && (
-        <div className="flex justify-between items-center mt-4 p-4 bg-gray-50 rounded-lg">
-          <div className="flex space-x-2">
-            <Button
-              variant="outline"
-              onClick={handleClearAll}
-              disabled={disabled || isTranscribing}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50"
-            >
-              Discard All
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                // Activate append mode for insertion recording
-                setIsAppendMode(true);
-                setInsertionMode(selectedChunkIndex !== null ? 'after-selected' : 'end');
-                setTranscription(null);
-              }}
-              disabled={disabled || isTranscribing}
-              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-            >
-              {selectedChunkIndex !== null ? 
-                `Insert After Chunk ${selectedChunkIndex + 1}` : 
-                'Add to End'}
-            </Button>
-          </div>
-          <Button
-            onClick={handleSendMessage}
-            disabled={disabled || isTranscribing}
-            className="min-w-[120px] bg-primary"
-          >
-            Send Message
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

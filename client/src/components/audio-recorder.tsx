@@ -207,13 +207,14 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const handleReanalyzeTranscription = () => {
     if (!transcription?.segments) return;
 
-    const reanalyzedSegments = chunkAnalyzer.reanalyzeSegments(
-      transcription.segments,
-      sensitivity
+    // Use chunking processor to reanalyze
+    const reanalyzedSegments = chunkingProcessor.processSegments(
+      transcription.segments, 
+      transcription.text
     );
 
     setTranscription({
-      ...transcription,
+      text: reanalyzedSegments.map(seg => seg.text.trim()).join(' '),
       segments: reanalyzedSegments
     });
   };

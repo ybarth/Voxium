@@ -37,7 +37,7 @@ export default function ChunkingParameters({
   originalText = "",
   disabled = false
 }: ChunkingParametersProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(true); // Start expanded to show options
   const [processor] = useState(() => new ChunkingProcessor(config));
 
   // Update processor when config changes
@@ -45,9 +45,16 @@ export default function ChunkingParameters({
     processor.updateConfig(config);
   }, [config, processor]);
 
+  // Auto-expand when mode changes to show relevant settings
+  useEffect(() => {
+    setIsExpanded(true);
+  }, [config.mode]);
+
   const handleModeChange = (mode: ChunkingMode) => {
+    console.log('Changing chunking mode from', config.mode, 'to', mode);
     const newConfig = { ...config, mode };
     onConfigChange(newConfig);
+    setIsExpanded(true); // Ensure settings are visible after mode change
   };
 
   const handleCadenceChange = (field: keyof typeof config.cadence, value: number) => {
@@ -138,14 +145,16 @@ export default function ChunkingParameters({
       <div className="mb-4">
         <Select
           value={config.mode}
-          onValueChange={handleModeChange}
+          onValueChange={(value) => handleModeChange(value as ChunkingMode)}
           disabled={disabled}
         >
           <SelectTrigger className="w-full">
-            <div className="flex items-center space-x-2">
-              {getModeIcon(config.mode)}
-              <SelectValue />
-            </div>
+            <SelectValue>
+              <div className="flex items-center space-x-2">
+                {getModeIcon(config.mode)}
+                <span className="capitalize">{config.mode}-Based</span>
+              </div>
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="cadence">
@@ -245,16 +254,33 @@ export default function ChunkingParameters({
                 </label>
                 <Select
                   value={config.grammar.level}
-                  onValueChange={(value) => handleGrammarChange('level', value)}
+                  onValueChange={(value) => handleGrammarChange('level', value as 'clause' | 'sentence' | 'paragraph')}
                   disabled={disabled}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Select grammar level">
+                      <span className="capitalize">{config.grammar.level}</span>
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="clause">Clause</SelectItem>
-                    <SelectItem value="sentence">Sentence</SelectItem>
-                    <SelectItem value="paragraph">Paragraph</SelectItem>
+                    <SelectItem value="clause">
+                      <div>
+                        <div>Clause</div>
+                        <div className="text-xs text-muted-foreground">Split at commas, conjunctions</div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="sentence">
+                      <div>
+                        <div>Sentence</div>
+                        <div className="text-xs text-muted-foreground">Split at periods, exclamations</div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="paragraph">
+                      <div>
+                        <div>Paragraph</div>
+                        <div className="text-xs text-muted-foreground">Split at paragraph breaks</div>
+                      </div>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground mt-1">

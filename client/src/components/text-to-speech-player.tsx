@@ -21,6 +21,7 @@ interface TextToSpeechPlayerProps {
   segments: AudioSegment[];
   isVisible: boolean;
   onClose: () => void;
+  onCurrentSegmentChange?: (segmentIndex: number) => void;
 }
 
 interface VoiceSettings {
@@ -30,7 +31,7 @@ interface VoiceSettings {
   volume: number;
 }
 
-export default function TextToSpeechPlayer({ segments, isVisible, onClose }: TextToSpeechPlayerProps) {
+export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange }: TextToSpeechPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -106,6 +107,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose }: Tex
     utterance.onstart = () => {
       setIsPlaying(true);
       setCurrentSegmentIndex(segmentIndex);
+      onCurrentSegmentChange?.(segmentIndex);
     };
 
     utterance.onend = () => {
@@ -154,6 +156,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose }: Tex
   const handlePrevious = () => {
     const prevIndex = Math.max(0, currentSegmentIndex - 1);
     setCurrentSegmentIndex(prevIndex);
+    onCurrentSegmentChange?.(prevIndex);
     if (isPlaying) {
       speakSegment(prevIndex);
     }
@@ -162,6 +165,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose }: Tex
   const handleNext = () => {
     const nextIndex = Math.min(segments.length - 1, currentSegmentIndex + 1);
     setCurrentSegmentIndex(nextIndex);
+    onCurrentSegmentChange?.(nextIndex);
     if (isPlaying) {
       speakSegment(nextIndex);
     }
@@ -169,6 +173,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose }: Tex
 
   const handleSegmentClick = (index: number) => {
     setCurrentSegmentIndex(index);
+    onCurrentSegmentChange?.(index);
     if (isPlaying) {
       speakSegment(index);
     }

@@ -259,6 +259,11 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     console.log('Timeline cursor moved to position:', position);
   };
 
+  const handleTextToSpeechSegmentChange = (segmentIndex: number) => {
+    setTimelineCursorPosition(segmentIndex);
+    console.log('Text-to-speech segment changed to:', segmentIndex);
+  };
+
   const handleTimelinePlayFromPosition = (position: number) => {
     setTimelineCursorPosition(position);
     setIsPlayingFromCursor(true);
@@ -560,6 +565,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               segments={transcription.segments}
               isVisible={true}
               onClose={() => {}}
+              onCurrentSegmentChange={handleTextToSpeechSegmentChange}
             />
           </div>
         )}

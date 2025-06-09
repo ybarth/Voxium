@@ -73,18 +73,13 @@ export default function ChunkingParameters({
     onConfigChange(newConfig);
   };
 
-  const handleCustomTextChange = (text: string) => {
-    // Parse custom text into chunks (split by double line breaks for now)
-    const chunks = text.split('\n\n').filter(chunk => chunk.trim().length > 0);
-    const manualChunks = chunks.map((chunk, index) => ({
-      startIndex: 0,
-      endIndex: chunk.length,
-      text: chunk.trim()
-    }));
-
+  const handleCustomEditingToggle = (enabled: boolean) => {
     const newConfig = {
       ...config,
-      custom: { manualChunks }
+      custom: { 
+        ...config.custom,
+        editingEnabled: enabled 
+      }
     };
     onConfigChange(newConfig);
   };
@@ -311,39 +306,21 @@ export default function ChunkingParameters({
 
           {config.mode === 'custom' && (
             <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-slate-700 mb-2 block">
-                  Custom Chunks
-                </label>
-                <Textarea
-                  placeholder="Enter your text with double line breaks between chunks..."
-                  value={config.custom.manualChunks.map(chunk => chunk.text).join('\n\n')}
-                  onChange={(e) => handleCustomTextChange(e.target.value)}
-                  disabled={disabled}
-                  className="min-h-[120px] resize-none"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Separate chunks with double line breaks. {config.custom.manualChunks.length} chunks defined.
-                </p>
-              </div>
-
-              {config.custom.manualChunks.length > 0 && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-700">Preview:</label>
-                  <div className="space-y-1 max-h-32 overflow-y-auto">
-                    {config.custom.manualChunks.map((chunk, index) => (
-                      <div key={index} className="p-2 bg-white rounded border text-xs">
-                        <Badge variant="secondary" className="text-xs mb-1">
-                          Chunk {index + 1}
-                        </Badge>
-                        <div className="text-slate-600 line-clamp-2">
-                          {chunk.text}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-center space-x-2 mb-2">
+                  <Edit3 className="w-4 h-4 text-blue-600" />
+                  <span className="text-sm font-medium text-blue-800">Interactive Chunk Editing</span>
                 </div>
-              )}
+                <p className="text-xs text-blue-700 leading-relaxed">
+                  Custom mode displays the same chunks as cadence mode but adds editing controls to each chunk. 
+                  Use the inline buttons or keyboard shortcuts to split and merge chunks directly in the timeline below.
+                </p>
+                <div className="mt-3 space-y-1 text-xs text-blue-600">
+                  <div><kbd className="px-1 py-0.5 bg-white rounded text-xs">⌥ ←</kbd> Merge with previous chunk</div>
+                  <div><kbd className="px-1 py-0.5 bg-white rounded text-xs">⌥ →</kbd> Merge with next chunk</div>
+                  <div><kbd className="px-1 py-0.5 bg-white rounded text-xs">⌥ X</kbd> Split chunk using cadence algorithm</div>
+                </div>
+              </div>
             </div>
           )}
         </div>

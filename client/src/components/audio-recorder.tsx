@@ -11,6 +11,7 @@ import ChunkingParameters from "@/components/chunking-parameters";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
 import TextToSpeechPlayer from "@/components/text-to-speech-player";
 import AudioTimeline from "@/components/audio-timeline";
+import CustomAudioTimeline from "@/components/custom-audio-timeline";
 import { formatDuration } from "@/lib/audio-utils";
 import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
 import { ChunkingProcessor, DEFAULT_CHUNKING_CONFIG, type ChunkingConfig } from "@/lib/chunking-config";
@@ -626,15 +627,28 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               <p className="text-sm whitespace-pre-wrap">{transcription.text}</p>
               {transcription.segments && transcription.segments.length > 0 && (
                 <div className="pt-2 border-t">
-                  <AudioTimeline
-                    segments={transcription.segments}
-                    onSegmentsReorder={handleTimelineSegmentsReorder}
-                    onInsertAt={handleTimelineInsertAt}
-                    onPlayFromPosition={handleTimelinePlayFromPosition}
-                    onCursorPositionChange={handleTimelineCursorPositionChange}
-                    isPlaying={isPlayingFromCursor}
-                    currentPlayPosition={timelineCursorPosition}
-                  />
+                  {chunkingConfig.mode === 'custom' ? (
+                    <CustomAudioTimeline
+                      segments={transcription.segments}
+                      onSegmentsReorder={handleTimelineSegmentsReorder}
+                      onInsertAt={handleTimelineInsertAt}
+                      onPlayFromPosition={handleTimelinePlayFromPosition}
+                      onCursorPositionChange={handleTimelineCursorPositionChange}
+                      isPlaying={isPlayingFromCursor}
+                      currentPlayPosition={timelineCursorPosition}
+                      isCustomMode={true}
+                    />
+                  ) : (
+                    <AudioTimeline
+                      segments={transcription.segments}
+                      onSegmentsReorder={handleTimelineSegmentsReorder}
+                      onInsertAt={handleTimelineInsertAt}
+                      onPlayFromPosition={handleTimelinePlayFromPosition}
+                      onCursorPositionChange={handleTimelineCursorPositionChange}
+                      isPlaying={isPlayingFromCursor}
+                      currentPlayPosition={timelineCursorPosition}
+                    />
+                  )}
                 </div>
               )}
 

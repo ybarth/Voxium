@@ -20,11 +20,8 @@ export interface GrammarSettings {
 }
 
 export interface CustomSettings {
-  manualChunks: Array<{
-    startIndex: number;
-    endIndex: number;
-    text: string;
-  }>;
+  editingEnabled: boolean;
+  baseSegments: AudioSegment[]; // Original cadence-based segments to work from
 }
 
 export interface ChunkingConfig {
@@ -47,7 +44,8 @@ export const DEFAULT_CHUNKING_CONFIG: ChunkingConfig = {
     strictness: 70
   },
   custom: {
-    manualChunks: []
+    editingEnabled: true,
+    baseSegments: []
   }
 };
 
@@ -104,22 +102,15 @@ export class ChunkingProcessor {
   }
 
   private processCustomChunking(segments: AudioSegment[], originalText: string): AudioSegment[] {
-    const { manualChunks } = this.config.custom;
+    const { baseSegments } = this.config.custom;
     
-    if (manualChunks.length === 0) {
-      return segments;
+    // If we have base segments from custom editing, use those
+    if (baseSegments.length > 0) {
+      return baseSegments;
     }
     
-    // Create segments based on manual chunk definitions
-    return manualChunks.map((chunk, index) => ({
-      id: Math.floor(Date.now() + index + Math.random() * 1000),
-      text: chunk.text,
-      confidence: 1.0,
-      order: index,
-      startTime: 0,
-      endTime: 0,
-      messageId: segments[0]?.messageId || 0
-    }));
+    // Otherwise, fall back to cadence-based processing as starting point
+    return this.processCadenceChunking(segments);
   }
 
   private findClauseBoundaries(text: string): number[] {

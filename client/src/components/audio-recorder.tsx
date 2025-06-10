@@ -414,7 +414,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col h-full space-y-4">
       {/* Interface Visibility Controls */}
       {!showInterfaceControls ? (
         /* Single toggle button when controls are hidden */
@@ -705,69 +705,71 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         </Tabs>
       )}
 
-      {/* View Section */}
+      {/* View Section - Full height */}
       {showViewSection && transcription && (
-        <Card className="p-4">
-          <div className="space-y-4">
-            {/* View Switcher */}
-            <ViewSwitcher
-              currentView={currentView}
-              onViewChange={handleViewChange}
-              hasAudio={!!audioBlob}
-              isRecording={isRecording}
-            />
+        <div className="flex-1 flex flex-col min-h-0">
+          <Card className="flex-1 flex flex-col p-4">
+            <div className="flex flex-col h-full space-y-4">
+              {/* View Switcher */}
+              <ViewSwitcher
+                currentView={currentView}
+                onViewChange={handleViewChange}
+                hasAudio={!!audioBlob}
+                isRecording={isRecording}
+              />
 
-            {/* Text-to-Speech Player - Always visible when segments exist */}
-            {transcription.segments && transcription.segments.length > 0 && (
-              <div className="max-h-[25vh] overflow-y-auto">
-                <TextToSpeechPlayer
-                  segments={transcription.segments}
-                  isVisible={true}
-                  onClose={() => {}}
-                  onCurrentSegmentChange={handleTextToSpeechSegmentChange}
-                  onSegmentsReorder={handleSegmentsReorder}
-                  onPlaySegmentBack={handlePlaySegmentBack}
-                  onReanalyzeSegment={handleReanalyzeSegment}
-                />
-              </div>
-            )}
-
-            {/* Content based on current view with proper scrolling */}
-            <div className="max-h-[50vh] overflow-y-auto">
-              {currentView === 'chunks' ? (
-                transcription.segments && transcription.segments.length > 0 ? (
-                  <CustomAudioTimeline
+              {/* Text-to-Speech Player - Always visible when segments exist */}
+              {transcription.segments && transcription.segments.length > 0 && (
+                <div className="flex-1 overflow-y-auto">
+                  <TextToSpeechPlayer
                     segments={transcription.segments}
+                    isVisible={true}
+                    onClose={() => {}}
+                    onCurrentSegmentChange={handleTextToSpeechSegmentChange}
                     onSegmentsReorder={handleSegmentsReorder}
-                    onInsertAt={handleInsertAt}
-                    onPlayFromPosition={handleTimelinePlayFromPosition}
-                    onCursorPositionChange={setTimelineCursorPosition}
-                    isPlaying={isPlayingFromCursor}
-                    currentPlayPosition={timelineCursorPosition}
-                    isCustomMode={true}
+                    onPlaySegmentBack={handlePlaySegmentBack}
+                    onReanalyzeSegment={handleReanalyzeSegment}
                   />
-                ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    No audio segments available. Start recording or upload a file.
-                  </div>
-                )
-              ) : (
-                audioBlob && (
-                  <AudioWaveformView
-                    segments={transcription.segments || []}
-                    audioBlob={audioBlob}
-                    isRecording={isRecording}
-                    audioLevel={audioLevel}
-                    onPlayFromPosition={handleWaveformPlayFromPosition}
-                    onInsertAt={handleWaveformInsertAt}
-                    onSegmentSelect={handleSegmentSelect}
-                    selectedSegmentIndex={selectedSegmentIndex}
-                  />
-                )
+                </div>
               )}
+
+              {/* Content based on current view - Expandable */}
+              <div className="flex-1 overflow-y-auto">
+                {currentView === 'chunks' ? (
+                  transcription.segments && transcription.segments.length > 0 ? (
+                    <CustomAudioTimeline
+                      segments={transcription.segments}
+                      onSegmentsReorder={handleSegmentsReorder}
+                      onInsertAt={handleInsertAt}
+                      onPlayFromPosition={handleTimelinePlayFromPosition}
+                      onCursorPositionChange={setTimelineCursorPosition}
+                      isPlaying={isPlayingFromCursor}
+                      currentPlayPosition={timelineCursorPosition}
+                      isCustomMode={true}
+                    />
+                  ) : (
+                    <div className="text-center text-muted-foreground py-8">
+                      No audio segments available. Start recording or upload a file.
+                    </div>
+                  )
+                ) : (
+                  audioBlob && (
+                    <AudioWaveformView
+                      segments={transcription.segments || []}
+                      audioBlob={audioBlob}
+                      isRecording={isRecording}
+                      audioLevel={audioLevel}
+                      onPlayFromPosition={handleWaveformPlayFromPosition}
+                      onInsertAt={handleWaveformInsertAt}
+                      onSegmentSelect={handleSegmentSelect}
+                      selectedSegmentIndex={selectedSegmentIndex}
+                    />
+                  )
+                )}
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+        </div>
       )}
 
       {/* Error Display */}

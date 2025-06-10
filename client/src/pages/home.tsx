@@ -209,7 +209,11 @@ export default function Home() {
 
       <div className={getLayoutClasses()}>
         {/* Chat Panel */}
-        <div className={getChatClasses()}>
+        <div className={`${getChatClasses()} ${
+          layoutMode === 'split' && showCanvas
+            ? 'border-r-2 border-blue-500' 
+            : ''
+        }`}>
           <ChatPanel 
             conversationId={currentConversationId}
             onConversationChange={setCurrentConversationId}
@@ -219,13 +223,13 @@ export default function Home() {
           />
         </div>
         
-        {/* Vertical Layout Separator */}
-        {layoutMode === 'vertical' && (
-          <div className="border-t border-border bg-muted/30 h-1 flex-shrink-0"></div>
+        {/* Panel Divider - Blue line between panels */}
+        {layoutMode === 'vertical' && showCanvas && (
+          <div className="border-t-2 border-blue-500 bg-blue-100 h-1 flex-shrink-0"></div>
         )}
         
         {/* Canvas Panel */}
-        {(showCanvas || layoutMode === 'canvas-full' || layoutMode === 'vertical') && (
+        {(showCanvas || layoutMode === 'canvas-full') && (
           <div className={getCanvasClasses()}>
             <CanvasPanel 
               conversationId={currentConversationId}

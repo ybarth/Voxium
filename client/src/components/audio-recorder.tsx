@@ -191,6 +191,9 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       // Turn off append mode after successful transcription
       setIsAppendMode(false);
       
+      // Auto-hide voice recording after successful transcription
+      setShowVoiceRecording(false);
+      
       console.log('Transcription completed:', {
         segments: processedSegments.length,
         appendMode: isAppendMode,

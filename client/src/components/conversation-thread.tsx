@@ -14,7 +14,7 @@ interface MessageWithSegments extends Message {
 interface ConversationThreadProps {
   messages: MessageWithSegments[];
   isLoading: boolean;
-  conversationId: number | null;
+  conversationId: string | null;
 }
 
 export default function ConversationThread({ 

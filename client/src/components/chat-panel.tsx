@@ -10,11 +10,12 @@ import { Card } from "@/components/ui/card";
 import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X, ChevronLeft, ChevronRight, GripHorizontal, Plus, Minus } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/hooks/use-auth";
+import { useFirebaseMessages } from "@/hooks/use-firebase-conversations";
 import type { Message, AudioSegment } from "@shared/schema";
 
 interface ChatPanelProps {
-  conversationId: number | null;
-  onConversationChange: (id: number) => void;
+  conversationId: string | null;
+  onConversationChange: (id: string) => void;
   onToggleCanvas?: () => void;
   canvasVisible?: boolean;
   layoutMode?: 'split' | 'chat-full' | 'canvas-full' | 'vertical';
@@ -68,11 +69,14 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
     };
   };
 
-  // Fetch messages for current conversation
-  const { data: messages = [], isLoading } = useQuery<MessageWithSegments[]>({
-    queryKey: ['/api/conversations', conversationId, 'messages'],
-    enabled: !!conversationId,
-  });
+  // Use Firebase for real-time messages instead of API
+  const { messages, loading: isLoading, addMessage } = useFirebaseMessages(conversationId);
+  
+  // Map Firebase messages to expected format
+  const mappedMessages = messages.map(msg => ({
+    ...msg,
+    audioSegments: msg.audioSegments || []
+  }));
 
   // Send message mutation
   const sendMessageMutation = useMutation({

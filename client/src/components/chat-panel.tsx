@@ -162,7 +162,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
               <Bot className="text-primary-foreground w-3 h-3 sm:w-4 sm:h-4" />
             </div>
             <div>
-              <h1 className="text-base sm:text-lg font-semibold text-primary">Voxium</h1>
+              <h1 className="text-base sm:text-lg font-semibold text-primary">Input Pad</h1>
               <p className="text-xs sm:text-sm text-muted-foreground">
                 Voice & Canvas Ready
               </p>

@@ -184,10 +184,10 @@ export default function Home() {
                   ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300' 
                   : 'hover:bg-muted'
               }`}
-              title="Chat Only (Ctrl+1)"
+              title="Input Pad Only (Ctrl+1)"
             >
               <PanelLeftClose className="h-3 w-3 mr-1" />
-              Chat
+              Input Pad
             </Button>
             <Button
               variant="ghost"
@@ -208,7 +208,7 @@ export default function Home() {
       </div>
 
       <div className={getLayoutClasses()}>
-        {/* Chat Panel */}
+        {/* Input Pad */}
         <div className={`${getChatClasses()} ${
           layoutMode === 'split' && showCanvas
             ? 'border-r-2 border-blue-500' 

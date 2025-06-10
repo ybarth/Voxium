@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown, Eye, EyeOff } from "lucide-react";
+import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown, Eye, EyeOff, Settings } from "lucide-react";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
 import FileUpload from "@/components/file-upload";
 import ChunkingParameters from "@/components/chunking-parameters";
@@ -65,6 +65,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [selectedSegmentIndex, setSelectedSegmentIndex] = useState<number>(0);
   
   // Visibility state for interface sections
+  const [showInterfaceControls, setShowInterfaceControls] = useState(false);
   const [showRecordingTabs, setShowRecordingTabs] = useState(true);
   const [showVoiceRecording, setShowVoiceRecording] = useState(true);
   const [showViewSection, setShowViewSection] = useState(true);
@@ -346,53 +347,84 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   return (
     <div className="space-y-4">
       {/* Interface Visibility Controls */}
-      <div className="flex items-center justify-end space-x-2 p-2 bg-muted/30 rounded-lg">
-        <span className="text-xs text-muted-foreground mr-2">Interface Controls:</span>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowRecordingTabs(!showRecordingTabs)}
-          className="h-6 w-6 p-0"
-          title={showRecordingTabs ? "Hide Live/Upload tabs" : "Show Live/Upload tabs"}
-        >
-          {showRecordingTabs ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-        </Button>
-        <span className="text-xs text-muted-foreground">Live/Upload</span>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowVoiceRecording(!showVoiceRecording)}
-          className="h-6 w-6 p-0"
-          title={showVoiceRecording ? "Hide voice recording" : "Show voice recording"}
-        >
-          {showVoiceRecording ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-        </Button>
-        <span className="text-xs text-muted-foreground">Recording</span>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowViewSection(!showViewSection)}
-          className="h-6 w-6 p-0"
-          title={showViewSection ? "Hide view section" : "Show view section"}
-        >
-          {showViewSection ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-        </Button>
-        <span className="text-xs text-muted-foreground">View</span>
-        
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowChunkingParams(!showChunkingParams)}
-          className="h-6 w-6 p-0"
-          title={showChunkingParams ? "Hide chunking parameters" : "Show chunking parameters"}
-        >
-          {showChunkingParams ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-        </Button>
-        <span className="text-xs text-muted-foreground">Chunking</span>
-      </div>
+      {!showInterfaceControls ? (
+        /* Single toggle button when controls are hidden */
+        <div className="flex justify-start">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowInterfaceControls(true)}
+            className="h-8 px-3 flex items-center space-x-2"
+            title="Open interface controls"
+          >
+            <Settings className="h-3 w-3" />
+            <Eye className="h-3 w-3" />
+            <span className="text-xs">Controls</span>
+          </Button>
+        </div>
+      ) : (
+        /* Full controls bar when expanded */
+        <div className="flex items-center justify-between space-x-2 p-2 bg-muted/30 rounded-lg">
+          <div className="flex items-center space-x-2">
+            <span className="text-xs text-muted-foreground">Interface Controls:</span>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowRecordingTabs(!showRecordingTabs)}
+              className="h-6 w-6 p-0"
+              title={showRecordingTabs ? "Hide Live/Upload tabs" : "Show Live/Upload tabs"}
+            >
+              {showRecordingTabs ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            </Button>
+            <span className="text-xs text-muted-foreground">Live/Upload</span>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowVoiceRecording(!showVoiceRecording)}
+              className="h-6 w-6 p-0"
+              title={showVoiceRecording ? "Hide voice recording" : "Show voice recording"}
+            >
+              {showVoiceRecording ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            </Button>
+            <span className="text-xs text-muted-foreground">Recording</span>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowViewSection(!showViewSection)}
+              className="h-6 w-6 p-0"
+              title={showViewSection ? "Hide view section" : "Show view section"}
+            >
+              {showViewSection ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            </Button>
+            <span className="text-xs text-muted-foreground">View</span>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowChunkingParams(!showChunkingParams)}
+              className="h-6 w-6 p-0"
+              title={showChunkingParams ? "Hide chunking parameters" : "Show chunking parameters"}
+            >
+              {showChunkingParams ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            </Button>
+            <span className="text-xs text-muted-foreground">Chunking</span>
+          </div>
+          
+          {/* Close button */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowInterfaceControls(false)}
+            className="h-6 w-6 p-0 ml-2"
+            title="Hide interface controls"
+          >
+            <ChevronDown className="h-3 w-3" />
+          </Button>
+        </div>
+      )}
 
       {/* Prominent Action Buttons - Always at top when transcription exists */}
       {transcription && (

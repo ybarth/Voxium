@@ -362,12 +362,12 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
               
               {/* Speed Presets */}
               <div className="grid grid-cols-4 gap-1 mt-2">
-                {enhancedEngine?.getSpeedPresets().slice(0, 8).map((preset) => (
+                {enhancedEngine?.getSpeedPresets().map((preset) => (
                   <Button
                     key={preset.value}
                     variant={Math.abs(voiceSettings.rate - preset.value) < 0.1 ? "default" : "outline"}
                     size="sm"
-                    className="text-xs p-1 h-6"
+                    className={`text-xs p-1 h-6 ${preset.value === 6.0 ? 'bg-gradient-to-r from-red-500 to-orange-500 text-white hover:from-red-600 hover:to-orange-600' : ''}`}
                     onClick={() => setVoiceSettings(prev => ({ ...prev, rate: preset.value }))}
                     title={`${preset.description} (${showWPM ? speedToWPM(preset.value) + ' WPM' : preset.value + 'x'})`}
                   >

@@ -6,13 +6,13 @@ export interface AudioSlice {
   startTime: number;
   endTime: number;
   duration: number;
-  segmentId: number;
+  segmentId: string;
 }
 
 export class AudioSlicer {
   private audioContext: AudioContext;
   private originalAudioBuffer: AudioBuffer | null = null;
-  private audioSlices: Map<number, AudioSlice> = new Map();
+  private audioSlices: Map<string, AudioSlice> = new Map();
 
   constructor() {
     this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -28,7 +28,7 @@ export class AudioSlicer {
     }
   }
 
-  async createSegmentSlices(segments: AudioSegment[]): Promise<Map<number, AudioSlice>> {
+  async createSegmentSlices(segments: AudioSegment[]): Promise<Map<string, AudioSlice>> {
     if (!this.originalAudioBuffer) {
       throw new Error('No audio buffer loaded');
     }
@@ -38,7 +38,7 @@ export class AudioSlicer {
     for (const segment of segments) {
       try {
         const slice = await this.sliceAudio(segment);
-        this.audioSlices.set(segment.id, slice);
+        this.audioSlices.set(segment.id.toString(), slice);
       } catch (error) {
         console.error(`Failed to create slice for segment ${segment.id}:`, error);
       }
@@ -88,7 +88,7 @@ export class AudioSlicer {
       startTime: segment.startTime,
       endTime: segment.endTime,
       duration,
-      segmentId: segment.id
+      segmentId: segment.id.toString()
     };
   }
 
@@ -135,8 +135,8 @@ export class AudioSlicer {
     return new Blob([arrayBuffer], { type: 'audio/wav' });
   }
 
-  getSlice(segmentId: number): AudioSlice | undefined {
-    return this.audioSlices.get(segmentId);
+  getSlice(segmentId: string): AudioSlice | undefined {
+    return this.audioSlices.get(segmentId.toString());
   }
 
   getAllSlices(): AudioSlice[] {

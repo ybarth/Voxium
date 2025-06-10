@@ -269,7 +269,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     await transcribeAudio(selectedFile, selectedFile.name);
   };
 
-  const handleReanalyzeTranscription = () => {
+  const handleReanalyzeTranscription = async () => {
     if (!transcription?.segments) return;
 
     // Use chunking processor to reanalyze
@@ -282,6 +282,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       text: reanalyzedSegments.map(seg => seg.text.trim()).join(' '),
       segments: reanalyzedSegments
     });
+
+    // Update audio slices to match reanalyzed segments
+    try {
+      await updateSegments(reanalyzedSegments);
+    } catch (error) {
+      console.error('Failed to update audio segments after reanalysis:', error);
+    }
   };
 
   const handleSendMessage = () => {
@@ -308,7 +315,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     }
   };
 
-  const handleSegmentsReorder = (newSegments: AudioSegment[]) => {
+  const handleSegmentsReorder = async (newSegments: AudioSegment[]) => {
     if (!transcription) return;
     
     setTranscription({
@@ -316,6 +323,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       segments: newSegments,
       text: newSegments.map(seg => seg.text.trim()).join(' ')
     });
+    
+    // Update audio slices to match new segment order
+    try {
+      await updateSegments(newSegments);
+    } catch (error) {
+      console.error('Failed to update audio segments after reorder:', error);
+    }
   };
 
   const handleInsertAt = (position: number) => {
@@ -325,7 +339,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     console.log('Insert at timeline position:', position);
   };
 
-  const handleChunkingConfigChange = (newConfig: ChunkingConfig) => {
+  const handleChunkingConfigChange = async (newConfig: ChunkingConfig) => {
     setChunkingConfig(newConfig);
     chunkingProcessor.updateConfig(newConfig);
     
@@ -343,6 +357,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       });
       
       console.log('Chunking config changed, reprocessed segments:', reprocessedSegments.length);
+
+      // Update audio slices to match new chunking configuration
+      try {
+        await updateSegments(reprocessedSegments);
+      } catch (error) {
+        console.error('Failed to update audio segments after chunking config change:', error);
+      }
     }
   };
 
@@ -896,9 +917,28 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       )}
 
       {/* Error Display */}
-      {recordingError && (
+      {(recordingError || audioSlicingError) && (
         <Card className="p-4 border-red-200 bg-red-50">
-          <p className="text-red-600 text-sm">{recordingError}</p>
+          <div className="space-y-2">
+            {recordingError && (
+              <p className="text-red-600 text-sm">{recordingError}</p>
+            )}
+            {audioSlicingError && (
+              <p className="text-red-600 text-sm">Audio processing error: {audioSlicingError}</p>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Audio Processing Status */}
+      {(isSlicing || isPlayingSegment !== null) && (
+        <Card className="p-4 border-blue-200 bg-blue-50">
+          <div className="flex items-center space-x-2">
+            <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-blue-600 text-sm">
+              {isSlicing ? 'Processing audio segments...' : `Playing segment ${isPlayingSegment}`}
+            </p>
+          </div>
         </Card>
       )}
 

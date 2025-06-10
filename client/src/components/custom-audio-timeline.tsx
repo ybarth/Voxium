@@ -347,57 +347,7 @@ export default function CustomAudioTimeline({
                     </p>
                   </div>
                   
-                  {/* Custom mode editing controls */}
-                  {isCustomMode && (
-                    <div className="flex flex-col space-y-1 ml-3 bg-purple-50 border border-purple-200 rounded p-1">
-                      <div className="text-xs text-purple-600 mb-1">Edit</div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          console.log('Split button clicked for segment', index);
-                          handleSplitSegment(index);
-                        }}
-                        className="text-xs px-2 py-1 h-6 bg-white hover:bg-purple-100"
-                        title="Split chunk (Alt+X)"
-                      >
-                        <Scissors className="w-3 h-3" />
-                      </Button>
-                      
-                      {index > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            console.log('Merge previous button clicked for segment', index);
-                            handleMergePrevious(index);
-                          }}
-                          className="text-xs px-2 py-1 h-6 bg-white hover:bg-purple-100"
-                          title="Merge with previous (Alt+←)"
-                        >
-                          ← Merge
-                        </Button>
-                      )}
-                      
-                      {index < segments.length - 1 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            console.log('Merge next button clicked for segment', index);
-                            handleMergeNext(index);
-                          }}
-                          className="text-xs px-2 py-1 h-6 bg-white hover:bg-purple-100"
-                          title="Merge with next (Alt+→)"
-                        >
-                          Merge →
-                        </Button>
-                      )}
-                    </div>
-                  )}
+
                 </div>
               </Card>
             </div>

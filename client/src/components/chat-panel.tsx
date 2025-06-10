@@ -128,12 +128,16 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsDragging(true);
     
+    const startY = e.clientY;
+    const startHeight = inputAreaHeight;
+    
     const handleMouseMove = (e: MouseEvent) => {
-      const windowHeight = window.innerHeight;
-      const mouseY = e.clientY;
-      const newHeight = Math.max(20, Math.min(80, ((windowHeight - mouseY) / windowHeight) * 100));
+      const deltaY = startY - e.clientY; // Positive when dragging up
+      const heightChange = (deltaY / window.innerHeight) * 100; // Convert to percentage
+      const newHeight = Math.max(20, Math.min(80, startHeight + heightChange));
       setInputAreaHeight(newHeight);
     };
 
@@ -141,8 +145,12 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
       setIsDragging(false);
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
     };
 
+    document.body.style.cursor = 'ns-resize';
+    document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   };
@@ -230,13 +238,14 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
       >
         {/* Resize Handle */}
         <div 
-          className={`absolute top-0 left-0 right-0 h-2 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group ${
+          className={`absolute top-0 left-0 right-0 h-4 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group ${
             isDragging ? 'bg-primary/30' : ''
-          }`}
+          } select-none`}
           onMouseDown={handleResizeStart}
           title="Drag to resize input area"
+          style={{ zIndex: 20 }}
         >
-          <GripHorizontal className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+          <GripHorizontal className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors pointer-events-none" />
         </div>
 
         {/* Size Controls */}
@@ -262,7 +271,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
           </Button>
         </div>
 
-        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-8">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-6">
           {/* Text Input Toggle Button */}
           <div className="flex items-center mb-2">
             <Button 

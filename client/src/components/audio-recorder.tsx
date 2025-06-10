@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -75,6 +75,9 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [speechPlayerVisible, setSpeechPlayerVisible] = useState(false);
   const [currentSpeechSegments, setCurrentSpeechSegments] = useState<AudioSegment[]>([]);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
+  
+  // Ref for scrollable area to enable keyboard navigation
+  const scrollableAreaRef = useRef<HTMLDivElement>(null);
   
   // Use audio blob from hook, but maintain local state for file uploads
   const audioBlob = hookAudioBlob || selectedFile;
@@ -330,6 +333,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const handleTextToSpeechSegmentChange = (segmentIndex: number) => {
     setCurrentSegmentIndex(segmentIndex);
   };
+
+  // Reset current segment index when transcription changes
+  useEffect(() => {
+    if (transcription?.segments && transcription.segments.length > 0) {
+      setCurrentSegmentIndex(0);
+    }
+  }, [transcription?.segments?.length]);
 
   const handleOpenTextToSpeech = () => {
     if (transcription?.segments && transcription.segments.length > 0) {
@@ -732,26 +742,33 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
               {/* Scrollable content area with improved navigation */}
               <div 
-                className="flex-1 min-h-0 overflow-y-scroll space-y-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset rounded-md"
+                className="flex-1 min-h-0 overflow-y-scroll space-y-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset rounded-md p-1"
                 tabIndex={0}
+                onClick={(e) => {
+                  // Focus the scrollable area when clicked
+                  e.currentTarget.focus();
+                }}
                 onKeyDown={(e) => {
+                  const segments = transcription?.segments || [];
+                  if (segments.length === 0) return;
+
                   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
                     e.preventDefault();
                     const direction = e.key === 'ArrowUp' ? -1 : 1;
                     const newIndex = Math.max(0, Math.min(
-                      (transcription?.segments?.length || 1) - 1,
+                      segments.length - 1,
                       currentSegmentIndex + direction
                     ));
                     setCurrentSegmentIndex(newIndex);
                     handleTextToSpeechSegmentChange(newIndex);
                   }
-                  if (e.key === 'Enter' && transcription?.segments) {
+                  if (e.key === 'Enter') {
                     e.preventDefault();
                     handlePlaySegmentBack(currentSegmentIndex);
                   }
                   if (e.key === ' ') {
                     e.preventDefault();
-                    // Toggle text-to-speech playback
+                    handlePlaySegmentBack(currentSegmentIndex);
                   }
                 }}
               >
@@ -771,7 +788,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                 )}
 
                 {/* Navigation quick actions */}
-                {transcription.segments && transcription.segments.length > 1 && (
+                {transcription?.segments && transcription.segments.length > 1 && (
                   <div className="flex-shrink-0 sticky top-0 z-10 bg-white/95 backdrop-blur-sm border rounded-lg p-2">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center space-x-2">
@@ -787,15 +804,16 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                           ← Prev
                         </button>
                         <span className="text-muted-foreground">
-                          {currentSegmentIndex + 1} of {transcription.segments.length}
+                          {currentSegmentIndex + 1} of {transcription.segments?.length || 0}
                         </span>
                         <button
                           onClick={() => {
-                            const newIndex = Math.min(transcription.segments.length - 1, currentSegmentIndex + 1);
+                            const segments = transcription?.segments || [];
+                            const newIndex = Math.min(segments.length - 1, currentSegmentIndex + 1);
                             setCurrentSegmentIndex(newIndex);
                             handleTextToSpeechSegmentChange(newIndex);
                           }}
-                          disabled={currentSegmentIndex === transcription.segments.length - 1}
+                          disabled={currentSegmentIndex === (transcription?.segments?.length || 1) - 1}
                           className="px-2 py-1 bg-blue-500 text-white rounded disabled:bg-gray-300 hover:bg-blue-600 transition-colors"
                         >
                           Next →

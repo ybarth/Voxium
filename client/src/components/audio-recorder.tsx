@@ -531,7 +531,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="at">Insert At</SelectItem>
+                    <SelectItem value="at">Insert As Overwrite</SelectItem>
                     <SelectItem value="before">Insert Before</SelectItem>
                     <SelectItem value="after">Insert After</SelectItem>
                   </SelectContent>

@@ -602,12 +602,12 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                 </div>
 
                 {/* Live visualization */}
-                <div className="mb-4">
+                <div className="mb-2">
                   <LiveAudioVisualization segments={liveSegments} />
                 </div>
 
                 {/* Recording Controls */}
-                <div className="flex items-center justify-center space-x-3">
+                <div className="flex items-center justify-center space-x-2">
                   {!isRecording ? (
                     <Button
                       onClick={handleStartRecording}

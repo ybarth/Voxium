@@ -14,7 +14,9 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Zap
+  Zap,
+  Scissors,
+  Merge
 } from "lucide-react";
 import { EnhancedSpeechEngine, type SpeedPreset } from "@/lib/enhanced-speech-engine";
 import type { AudioSegment } from "@shared/schema";
@@ -24,6 +26,7 @@ interface TextToSpeechPlayerProps {
   isVisible: boolean;
   onClose: () => void;
   onCurrentSegmentChange?: (segmentIndex: number) => void;
+  onSegmentsReorder?: (newSegments: AudioSegment[]) => void;
 }
 
 interface VoiceSettings {
@@ -33,7 +36,7 @@ interface VoiceSettings {
   volume: number;
 }
 
-export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange }: TextToSpeechPlayerProps) {
+export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange, onSegmentsReorder }: TextToSpeechPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -168,6 +171,155 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     if (isPlaying) {
       speakSegment(index);
     }
+  };
+
+  const handleSplitSegment = (segmentIndex: number) => {
+    if (!onSegmentsReorder) return;
+    
+    const segment = segments[segmentIndex];
+    if (!segment) return;
+
+    // Find best split point using simple heuristics
+    const text = segment.text;
+    const splitPoint = findBestSplitPoint(text);
+    
+    if (splitPoint > 0 && splitPoint < text.length) {
+      const firstPart = text.substring(0, splitPoint).trim();
+      const secondPart = text.substring(splitPoint).trim();
+      
+      if (firstPart && secondPart) {
+        const newSegments = [...segments];
+        const originalSegment = newSegments[segmentIndex];
+        
+        // Create two new segments
+        const firstSegment: AudioSegment = {
+          ...originalSegment,
+          text: firstPart,
+          id: Math.floor(Math.random() * 1000000)
+        };
+        
+        const secondSegment: AudioSegment = {
+          ...originalSegment,
+          text: secondPart,
+          id: Math.floor(Math.random() * 1000000) + 1,
+          order: originalSegment.order + 1
+        };
+        
+        // Replace original with split segments
+        newSegments.splice(segmentIndex, 1, firstSegment, secondSegment);
+        
+        // Update order for subsequent segments
+        const reorderedSegments = newSegments.map((seg, idx) => ({
+          ...seg,
+          order: idx
+        }));
+        
+        onSegmentsReorder(reorderedSegments);
+      }
+    }
+  };
+
+  const handleMergeWithNext = (segmentIndex: number) => {
+    if (!onSegmentsReorder || segmentIndex >= segments.length - 1) return;
+    
+    const newSegments = [...segments];
+    const currentSegment = newSegments[segmentIndex];
+    const nextSegment = newSegments[segmentIndex + 1];
+    
+    if (currentSegment && nextSegment) {
+      const mergedSegment: AudioSegment = {
+        ...currentSegment,
+        text: `${currentSegment.text} ${nextSegment.text}`.trim(),
+        id: Math.floor(Math.random() * 1000000)
+      };
+      
+      // Replace both segments with merged one
+      newSegments.splice(segmentIndex, 2, mergedSegment);
+      
+      // Update order
+      const reorderedSegments = newSegments.map((seg, idx) => ({
+        ...seg,
+        order: idx
+      }));
+      
+      onSegmentsReorder(reorderedSegments);
+      
+      // Adjust current index if needed
+      if (currentSegmentIndex >= segmentIndex) {
+        setCurrentSegmentIndex(Math.max(0, currentSegmentIndex - 1));
+      }
+    }
+  };
+
+  const handleMergeWithPrevious = (segmentIndex: number) => {
+    if (!onSegmentsReorder || segmentIndex <= 0) return;
+    
+    const newSegments = [...segments];
+    const previousSegment = newSegments[segmentIndex - 1];
+    const currentSegment = newSegments[segmentIndex];
+    
+    if (previousSegment && currentSegment) {
+      const mergedSegment: AudioSegment = {
+        ...previousSegment,
+        text: `${previousSegment.text} ${currentSegment.text}`.trim(),
+        id: `${previousSegment.id}-merged-${currentSegment.id}`
+      };
+      
+      // Replace both segments with merged one
+      newSegments.splice(segmentIndex - 1, 2, mergedSegment);
+      
+      // Update order
+      const reorderedSegments = newSegments.map((seg, idx) => ({
+        ...seg,
+        order: idx
+      }));
+      
+      onSegmentsReorder(reorderedSegments);
+      
+      // Adjust current index
+      if (currentSegmentIndex >= segmentIndex) {
+        setCurrentSegmentIndex(Math.max(0, currentSegmentIndex - 1));
+      }
+    }
+  };
+
+  const findBestSplitPoint = (text: string): number => {
+    const sentenceMarkers = /[.!?]\s+/g;
+    const clauseMarkers = /[,;:]\s+/g;
+    
+    let match;
+    const boundaries: number[] = [];
+    
+    // Find sentence boundaries
+    while ((match = sentenceMarkers.exec(text)) !== null) {
+      boundaries.push(match.index + match[0].length);
+    }
+    
+    // If no sentence boundaries, find clause boundaries
+    if (boundaries.length === 0) {
+      while ((match = clauseMarkers.exec(text)) !== null) {
+        boundaries.push(match.index + match[0].length);
+      }
+    }
+    
+    // If still no boundaries, split at roughly the middle
+    if (boundaries.length === 0) {
+      const words = text.split(' ');
+      if (words.length > 2) {
+        const midPoint = Math.floor(words.length / 2);
+        return words.slice(0, midPoint).join(' ').length + 1;
+      }
+    }
+    
+    // Return the boundary closest to the middle
+    if (boundaries.length > 0) {
+      const middle = text.length / 2;
+      return boundaries.reduce((closest, boundary) => {
+        return Math.abs(boundary - middle) < Math.abs(closest - middle) ? boundary : closest;
+      });
+    }
+    
+    return Math.floor(text.length / 2);
   };
 
   const handleVoiceChange = (voiceName: string) => {

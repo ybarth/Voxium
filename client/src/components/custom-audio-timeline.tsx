@@ -417,44 +417,7 @@ export default function CustomAudioTimeline({
         </div>
       </div>
 
-      {/* Cursor Controls and Keyboard Shortcuts */}
-      <div className="space-y-2 flex-shrink-0">
-        <div className="flex items-center justify-center space-x-2 p-2 bg-gray-50 rounded">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleCursorMove(cursor.position - 1)}
-            disabled={cursor.position <= 0}
-          >
-            ← Prev
-          </Button>
-          
-          <span className="text-sm font-medium px-3">
-            Position: {cursor.position}
-          </span>
-          
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleCursorMove(cursor.position + 1)}
-            disabled={cursor.position >= segments.length}
-          >
-            Next →
-          </Button>
-        </div>
 
-        {/* Keyboard Shortcuts Help */}
-        {isCustomMode && (
-          <div className="text-xs text-gray-600 bg-blue-50 p-2 rounded border border-blue-200">
-            <div className="font-medium mb-1">Keyboard Shortcuts (focus a chunk first):</div>
-            <div className="space-y-0.5">
-              <div><kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Alt + ←</kbd> Merge with previous chunk</div>
-              <div><kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Alt + →</kbd> Merge with next chunk</div>
-              <div><kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Alt + X</kbd> Split chunk in half</div>
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

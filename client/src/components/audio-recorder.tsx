@@ -766,13 +766,17 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   const segments = transcription?.segments || [];
                   if (segments.length === 0) return;
 
-                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                  if (e.key === 'ArrowUp') {
                     e.preventDefault();
-                    const direction = e.key === 'ArrowUp' ? -1 : 1;
-                    const newIndex = Math.max(0, Math.min(
-                      segments.length - 1,
-                      currentSegmentIndex + direction
-                    ));
+                    // Simulate Previous button press
+                    const newIndex = Math.max(0, currentSegmentIndex - 1);
+                    setCurrentSegmentIndex(newIndex);
+                    handleTextToSpeechSegmentChange(newIndex);
+                  }
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    // Simulate Next button press
+                    const newIndex = Math.min(segments.length - 1, currentSegmentIndex + 1);
                     setCurrentSegmentIndex(newIndex);
                     handleTextToSpeechSegmentChange(newIndex);
                   }

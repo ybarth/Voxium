@@ -59,17 +59,22 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   };
 
   const getInputContainerStyle = () => {
+    console.log('getInputContainerStyle called:', { conversationId, isMobile, inputAreaHeight });
+    
     // If no conversation, expand input area to use available space
     if (!conversationId) {
+      console.log('Using full height for no conversation');
       return { height: 'calc(100vh - 120px)' };
     }
     
     if (isMobile) {
+      console.log('Using mobile height');
       if (inputAreaExpanded) return { height: '60vh' };
       return { height: '40vh' };
     }
     
     // Use custom height in pixels
+    console.log('Using custom height:', `${inputAreaHeight}px`);
     return { height: `${inputAreaHeight}px`, minHeight: '200px', maxHeight: '80vh' };
   };
 
@@ -127,10 +132,12 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
 
   const adjustHeight = (delta: number) => {
     const newHeight = Math.max(200, Math.min(800, inputAreaHeight + delta));
+    console.log('Adjusting height from', inputAreaHeight, 'to', newHeight);
     setInputAreaHeight(newHeight);
   };
 
   const setPresetHeight = (height: number) => {
+    console.log('Setting preset height to', height);
     setInputAreaHeight(height);
   };
 
@@ -267,6 +274,11 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
         </div>
 
         <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-10">
+          {/* Debug Info */}
+          <div className="text-xs text-red-500 mb-2">
+            Debug: Height={inputAreaHeight}px, ConvID={conversationId}, Mobile={String(isMobile)}
+          </div>
+          
           {/* Text Input Toggle Button */}
           <div className="flex items-center mb-2">
             <Button 

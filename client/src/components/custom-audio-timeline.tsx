@@ -271,8 +271,7 @@ export default function CustomAudioTimeline({
                   "p-4 cursor-move transition-all duration-200 hover:shadow-md",
                   draggedSegment === index && "opacity-50 rotate-1",
                   dragOverPosition === index && "ring-2 ring-blue-300",
-                  currentPlayPosition === index && isPlaying && "ring-2 ring-green-400 bg-green-50",
-
+                  currentPlayPosition === index && isPlaying && "ring-2 ring-green-400 bg-green-50"
                 )}
                 draggable
                 onDragStart={(e) => handleSegmentDragStart(index, e)}

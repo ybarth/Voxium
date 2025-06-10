@@ -26,7 +26,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   const [textInput, setTextInput] = useState("");
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
   const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
-  const [showTextInput, setShowTextInput] = useState(true);
+  const [showTextInput, setShowTextInput] = useState(false);
   const [inputAreaHeight, setInputAreaHeight] = useState(45); // percentage
   const [isDragging, setIsDragging] = useState(false);
   const isMobile = useIsMobile();

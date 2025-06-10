@@ -24,58 +24,15 @@ interface MessageWithSegments extends Message {
 
 export default function ChatPanel({ conversationId, onConversationChange, onToggleCanvas, canvasVisible, layoutMode }: ChatPanelProps) {
   const [textInput, setTextInput] = useState("");
-  const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
-  const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
   const [showTextInput, setShowTextInput] = useState(false);
   const [showMessages, setShowMessages] = useState(true);
+  const [showInputArea, setShowInputArea] = useState(true);
   const [messagesAreaHeight, setMessagesAreaHeight] = useState(55); // percentage
   const [inputAreaHeight, setInputAreaHeight] = useState(45); // percentage
   const [isDraggingMessages, setIsDraggingMessages] = useState(false);
   const [isDraggingInput, setIsDraggingInput] = useState(false);
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
-
-  const toggleInputArea = () => {
-    setInputAreaExpanded(!inputAreaExpanded);
-  };
-
-  const cycleMessagesHeight = () => {
-    const cycle = { normal: 'expanded', expanded: 'compact', compact: 'normal' } as const;
-    setMessagesHeight(cycle[messagesHeight]);
-  };
-
-  const getMessagesContainerStyle = () => {
-    // If no conversation, minimize space
-    if (!conversationId) {
-      return { height: 'auto', minHeight: '20px' };
-    }
-    
-    if (isMobile) {
-      if (inputAreaExpanded) return { height: '40vh' };
-      return { height: '60vh' };
-    }
-    
-    switch (messagesHeight) {
-      case 'expanded': return { height: '70vh' };
-      case 'compact': return { height: '40vh' };
-      default: return { height: '55vh' };
-    }
-  };
-
-  const getInputContainerStyle = () => {
-    // If no conversation, expand input area to use available space
-    if (!conversationId) {
-      return { height: 'calc(100vh - 120px)' };
-    }
-    
-    if (isMobile) {
-      if (inputAreaExpanded) return { height: '60vh' };
-      return { height: '40vh' };
-    }
-    
-    // Use custom height when set
-    return { height: `${inputAreaHeight}vh` };
-  };
 
   // Fetch messages for current conversation
   const { data: messages = [], isLoading } = useQuery<MessageWithSegments[]>({
@@ -233,6 +190,15 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             >
               {showMessages ? <Eye className="w-3 h-3 sm:w-4 sm:h-4" /> : <EyeOff className="w-3 h-3 sm:w-4 sm:h-4" />}
             </Button>
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={() => setShowInputArea(!showInputArea)}
+              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+              title={showInputArea ? "Hide input area" : "Show input area"}
+            >
+              {showInputArea ? <Mic className="w-3 h-3 sm:w-4 sm:h-4" /> : <MicOff className="w-3 h-3 sm:w-4 sm:h-4" />}
+            </Button>
             <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
               <Settings className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
@@ -292,10 +258,11 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
       )}
 
       {/* Input Area */}
-      <Card 
-        className="border-t rounded-none bg-white border-l-0 border-r-0 border-b-0 shrink-0 transition-all duration-300 relative"
-        style={getInputContainerStyle()}
-      >
+      {showInputArea && (
+        <Card 
+          className="border-t rounded-none bg-white border-l-0 border-r-0 border-b-0 shrink-0 transition-all duration-300 relative"
+          style={{ height: `${inputAreaHeight}%` }}
+        >
         {/* Resize Handle */}
         <div 
           className={`absolute top-0 left-0 right-0 h-2 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group ${
@@ -377,8 +344,9 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
               disabled={sendMessageMutation.isPending}
             />
           </div>
-        </div>
-      </Card>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

@@ -6,20 +6,23 @@ import AudioRecorder from "./audio-recorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2 } from "lucide-react";
+import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Message, AudioSegment } from "@shared/schema";
 
 interface ChatPanelProps {
   conversationId: number | null;
   onConversationChange: (id: number) => void;
+  onToggleCanvas?: () => void;
+  canvasVisible?: boolean;
+  layoutMode?: 'split' | 'chat-full' | 'canvas-full';
 }
 
 interface MessageWithSegments extends Message {
   audioSegments?: AudioSegment[];
 }
 
-export default function ChatPanel({ conversationId, onConversationChange }: ChatPanelProps) {
+export default function ChatPanel({ conversationId, onConversationChange, onToggleCanvas, canvasVisible, layoutMode }: ChatPanelProps) {
   const [textInput, setTextInput] = useState("");
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
   const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
@@ -140,6 +143,17 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
             </div>
           </div>
           <div className="flex items-center space-x-1 sm:space-x-2">
+            {onToggleCanvas && !isMobile && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={onToggleCanvas}
+                className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+                title={canvasVisible ? "Hide canvas panel" : "Show canvas panel"}
+              >
+                {canvasVisible ? <EyeOff className="w-3 h-3 sm:w-4 sm:h-4" /> : <Palette className="w-3 h-3 sm:w-4 sm:h-4" />}
+              </Button>
+            )}
             <Button 
               variant="ghost" 
               size="sm"

@@ -3,14 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Palette, Download, Share, MoreVertical, Undo, Redo, Code, Eye, Plus } from "lucide-react";
+import { Palette, Download, Share, MoreVertical, Undo, Redo, Code, Eye, Plus, MessageCircle, EyeOff } from "lucide-react";
 import type { CanvasArtifact } from "@shared/schema";
 
 interface CanvasPanelProps {
   conversationId: number | null;
+  onToggleChat?: () => void;
+  chatVisible?: boolean;
+  layoutMode?: 'split' | 'chat-full' | 'canvas-full';
 }
 
-export default function CanvasPanel({ conversationId }: CanvasPanelProps) {
+export default function CanvasPanel({ conversationId, onToggleChat, chatVisible, layoutMode }: CanvasPanelProps) {
   const [activeTab, setActiveTab] = useState<string>("0");
   const [viewMode, setViewMode] = useState<"code" | "preview">("preview");
 

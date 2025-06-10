@@ -137,13 +137,21 @@ export default function Home() {
           <ChatPanel 
             conversationId={currentConversationId}
             onConversationChange={setCurrentConversationId}
+            onToggleCanvas={() => handleLayoutChange(layoutMode === 'chat-full' ? 'split' : 'canvas-full')}
+            canvasVisible={showCanvas || layoutMode === 'canvas-full'}
+            layoutMode={layoutMode}
           />
         </div>
         
         {/* Canvas Panel */}
         {(showCanvas || layoutMode === 'canvas-full') && (
           <div className={getCanvasClasses()}>
-            <CanvasPanel conversationId={currentConversationId} />
+            <CanvasPanel 
+              conversationId={currentConversationId}
+              onToggleChat={() => handleLayoutChange(layoutMode === 'canvas-full' ? 'split' : 'chat-full')}
+              chatVisible={layoutMode !== 'canvas-full'}
+              layoutMode={layoutMode}
+            />
           </div>
         )}
       </div>

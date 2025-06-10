@@ -721,7 +721,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               </div>
 
               {/* Scrollable content area */}
-              <div className="flex-1 min-h-0 overflow-y-auto space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-scroll space-y-4">
                 {/* Text-to-Speech Player - Always visible when segments exist */}
                 {transcription.segments && transcription.segments.length > 0 && (
                   <div className="flex-shrink-0">

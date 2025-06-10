@@ -780,24 +780,6 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                     {transcription.segments?.length || 0} segments
                   </span>
                 )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handlePlaySegmentBack}
-                  disabled={disabled || isTranscribing || !transcription.segments?.length}
-                  className="text-xs"
-                >
-                  Play segment back
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleReanalyzeTranscription}
-                  disabled={disabled || isTranscribing}
-                  className="text-xs"
-                >
-                  Reanalyze segment
-                </Button>
               </div>
             </div>
             <p className="text-sm leading-relaxed bg-muted/50 p-3 rounded-lg">

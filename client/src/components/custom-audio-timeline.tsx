@@ -244,30 +244,6 @@ export default function CustomAudioTimeline({
       {/* Timeline - Scrollable content */}
       <div ref={timelineRef} className="relative flex-1 overflow-y-auto">
         <div className="flex flex-col space-y-2 pb-4">
-          {segments.map((segment, index) => (
-            <div key={`segment-${segment.id}-${index}`} className="relative">
-              {/* Cursor indicator */}
-              {cursor.position === index && cursor.isVisible && (
-                <div className="absolute -left-1 top-0 w-1 h-full bg-blue-500 rounded z-10">
-                  <div className="absolute -left-2 top-2 w-5 h-5 bg-blue-500 rounded-full border-2 border-white shadow-lg" />
-                </div>
-              )}
-              
-              {/* Drag drop zone before segment */}
-              <div
-                className={cn(
-                  "h-1 transition-all duration-200",
-                  dragOverPosition === index && draggedSegment !== null && draggedSegment !== index
-                    ? "bg-blue-300 h-2"
-                    : "bg-transparent"
-                )}
-                onDragOver={(e) => handleSegmentDragOver(index, e)}
-                onDrop={(e) => handleSegmentDrop(index, e)}
-              />
-              
-
-            </div>
-          ))}
           
           {/* End cursor position */}
           {cursor.position === segments.length && cursor.isVisible && (

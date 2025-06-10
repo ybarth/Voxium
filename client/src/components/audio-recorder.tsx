@@ -777,39 +777,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         </Card>
       )}
 
-      {/* Transcription Display */}
-      <Card className="p-4">
-        {isTranscribing ? (
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-        ) : transcription ? (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Transcription</h3>
-              <div className="flex items-center space-x-2">
-                {allSegments.length > 0 && (
-                  <span className="text-xs text-muted-foreground">
-                    {transcription.segments?.length || 0} segments
-                  </span>
-                )}
-              </div>
-            </div>
-            <p className="text-sm leading-relaxed bg-muted/50 p-3 rounded-lg">
-              {transcription.text}
-            </p>
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm text-center py-4">
-            {inputMode === 'record' 
-              ? "Transcription will appear here as you speak..."
-              : "Upload an audio file to see transcription here..."
-            }
-          </p>
-        )}
-      </Card>
+
     </div>
   );
 }

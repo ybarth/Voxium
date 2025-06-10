@@ -2,13 +2,13 @@ import { useState, useEffect } from "react";
 import ChatPanel from "@/components/chat-panel";
 import CanvasPanel from "@/components/canvas-panel";
 import { Button } from "@/components/ui/button";
-import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical, PanelLeftClose, PanelRightClose } from "lucide-react";
+import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical, PanelLeftClose, PanelRightClose, Columns2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Home() {
   const [showCanvas, setShowCanvas] = useState(true);
   const [currentConversationId, setCurrentConversationId] = useState<number | null>(null);
-  const [layoutMode, setLayoutMode] = useState<'split' | 'chat-full' | 'canvas-full'>('split');
+  const [layoutMode, setLayoutMode] = useState<'split' | 'chat-full' | 'canvas-full' | 'vertical'>('split');
   const [showLayoutControls, setShowLayoutControls] = useState(false);
   const isMobile = useIsMobile();
 
@@ -45,6 +45,10 @@ export default function Home() {
             e.preventDefault();
             handleLayoutChange('canvas-full');
             break;
+          case '4':
+            e.preventDefault();
+            handleLayoutChange('vertical');
+            break;
           case 'h':
             e.preventDefault();
             if (layoutMode === 'split') {
@@ -61,7 +65,7 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [layoutMode]);
 
-  const handleLayoutChange = (mode: 'split' | 'chat-full' | 'canvas-full') => {
+  const handleLayoutChange = (mode: 'split' | 'chat-full' | 'canvas-full' | 'vertical') => {
     setLayoutMode(mode);
     if (mode === 'canvas-full') {
       setShowCanvas(true);
@@ -82,6 +86,8 @@ export default function Home() {
         return "grid grid-cols-1 h-full";
       case 'canvas-full':
         return "grid grid-cols-1 h-full";
+      case 'vertical':
+        return "flex flex-col h-full";
       case 'split':
       default:
         return "grid grid-cols-3 lg:grid-cols-5 h-full";
@@ -98,6 +104,8 @@ export default function Home() {
         return "col-span-1";
       case 'canvas-full':
         return "hidden";
+      case 'vertical':
+        return "flex-1 h-1/2 min-h-0";
       case 'split':
       default:
         return "col-span-2 lg:col-span-3";
@@ -114,6 +122,8 @@ export default function Home() {
         return "hidden";
       case 'canvas-full':
         return "col-span-1";
+      case 'vertical':
+        return "flex-1 h-1/2 min-h-0";
       case 'split':
       default:
         return "col-span-1 lg:col-span-2";

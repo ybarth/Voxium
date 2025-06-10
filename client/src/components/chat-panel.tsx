@@ -15,7 +15,7 @@ interface ChatPanelProps {
   onConversationChange: (id: number) => void;
   onToggleCanvas?: () => void;
   canvasVisible?: boolean;
-  layoutMode?: 'split' | 'chat-full' | 'canvas-full';
+  layoutMode?: 'split' | 'chat-full' | 'canvas-full' | 'vertical';
 }
 
 interface MessageWithSegments extends Message {

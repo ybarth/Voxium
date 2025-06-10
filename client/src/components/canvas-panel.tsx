@@ -10,7 +10,7 @@ interface CanvasPanelProps {
   conversationId: number | null;
   onToggleChat?: () => void;
   chatVisible?: boolean;
-  layoutMode?: 'split' | 'chat-full' | 'canvas-full';
+  layoutMode?: 'split' | 'chat-full' | 'canvas-full' | 'vertical';
 }
 
 export default function CanvasPanel({ conversationId, onToggleChat, chatVisible, layoutMode }: CanvasPanelProps) {

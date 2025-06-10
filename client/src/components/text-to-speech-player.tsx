@@ -373,16 +373,16 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     }
   };
 
-  // Calculate background color based on confidence level (silver to grey gradient)
+  // Calculate background color based on confidence level (bright silver to dark grey gradient)
   const getConfidenceBackgroundColor = (confidence: number) => {
     // Normalize confidence to 0-1 range
     const normalizedConfidence = Math.max(0, Math.min(100, confidence)) / 100;
     
-    // Calculate RGB values for silver to grey gradient
-    // Silver: rgb(192, 192, 192) - Grey: rgb(128, 128, 128)
-    const silverValue = 192;
-    const greyValue = 128;
-    const colorValue = Math.round(greyValue + (silverValue - greyValue) * normalizedConfidence);
+    // Calculate RGB values for extreme contrast: bright silver to dark grey
+    // Bright Silver: rgb(220, 220, 220) - Dark Grey: rgb(80, 80, 80)
+    const brightSilverValue = 220;
+    const darkGreyValue = 80;
+    const colorValue = Math.round(darkGreyValue + (brightSilverValue - darkGreyValue) * normalizedConfidence);
     
     return `rgb(${colorValue}, ${colorValue}, ${colorValue})`;
   };

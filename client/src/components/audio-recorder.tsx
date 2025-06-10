@@ -338,6 +338,43 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     }
   };
 
+  const handlePlaySegmentBack = async () => {
+    if (!audioBlob || !transcription?.segments || transcription.segments.length === 0) {
+      console.warn('No audio or segments available for playback');
+      return;
+    }
+
+    const currentSegment = transcription.segments[selectedSegmentIndex] || transcription.segments[0];
+    if (!currentSegment) {
+      console.warn('No segment selected for playback');
+      return;
+    }
+
+    try {
+      // Create audio context and load the audio blob
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const arrayBuffer = await audioBlob.arrayBuffer();
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+      
+      // Calculate playback time range based on segment timing
+      const startTime = currentSegment.startTime / 1000; // Convert to seconds
+      const endTime = currentSegment.endTime / 1000;
+      const duration = endTime - startTime;
+      
+      // Create audio source and play the segment
+      const source = audioContext.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioContext.destination);
+      
+      // Play only the segment portion
+      source.start(0, startTime, duration);
+      
+      console.log(`Playing segment ${selectedSegmentIndex + 1}: "${currentSegment.text}" (${startTime}s - ${endTime}s)`);
+    } catch (error) {
+      console.error('Error playing segment audio:', error);
+    }
+  };
+
   const handleSegmentSelect = (segmentIndex: number) => {
     setSelectedSegmentIndex(segmentIndex);
     setTimelineCursorPosition(segmentIndex);
@@ -746,11 +783,11 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleOpenTextToSpeech}
+                  onClick={handlePlaySegmentBack}
                   disabled={disabled || isTranscribing || !transcription.segments?.length}
                   className="text-xs"
                 >
-                  Listen
+                  Play segment back
                 </Button>
                 <Button
                   variant="outline"
@@ -759,7 +796,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   disabled={disabled || isTranscribing}
                   className="text-xs"
                 >
-                  Reanalyze
+                  Reanalyze segment
                 </Button>
               </div>
             </div>

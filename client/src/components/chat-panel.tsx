@@ -270,7 +270,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
               variant="ghost" 
               size="sm"
               onClick={() => setShowTextInput(!showTextInput)}
-              className="h-6 w-6 p-0 mr-2"
+              className="h-6 w-6 p-0 mr-2 bg-muted/40 hover:bg-muted/60 border border-muted"
               title={showTextInput ? "Hide text input" : "Show text input"}
             >
               {showTextInput ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}

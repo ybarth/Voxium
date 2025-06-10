@@ -265,10 +265,7 @@ export default function CustomAudioTimeline({
                 onDrop={(e) => handleSegmentDrop(index, e)}
               />
               
-              {/* Simple segment text display */}
-              <div className="py-2 text-sm text-gray-800">
-                {formatSegmentText(segment.text)}
-              </div>
+
             </div>
           ))}
           

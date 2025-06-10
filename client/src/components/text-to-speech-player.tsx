@@ -301,7 +301,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       
       // Adjust current index
       if (currentSegmentIndex >= segmentIndex) {
-        setCurrentSegmentIndex(Math.max(0, currentSegmentIndex - 1));
+        onCurrentSegmentChange?.(Math.max(0, currentSegmentIndex - 1));
       }
     }
   };

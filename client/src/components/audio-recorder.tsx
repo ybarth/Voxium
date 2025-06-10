@@ -788,6 +788,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                       onSegmentsReorder={handleSegmentsReorder}
                       onPlaySegmentBack={handlePlaySegmentBack}
                       onReanalyzeSegment={handleReanalyzeSegment}
+                      currentSegmentIndex={currentSegmentIndex}
                     />
                   </div>
                 )}

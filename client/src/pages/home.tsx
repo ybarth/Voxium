@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import ChatPanel from "@/components/chat-panel";
 import CanvasPanel from "@/components/canvas-panel";
 import { Button } from "@/components/ui/button";
-import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical, PanelLeftClose, PanelRightClose, Columns2 } from "lucide-react";
+import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical, PanelLeftClose, PanelRightClose, Columns2, ArrowUpDown, ArrowLeftRight } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Home() {
@@ -188,6 +188,25 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {/* Layout Toggle Button - At Top Between Panels */}
+      {(layoutMode === 'split' || layoutMode === 'vertical') && !isMobile && (
+        <div className="absolute top-16 left-1/2 transform -translate-x-1/2 z-40">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleLayoutChange(layoutMode === 'split' ? 'vertical' : 'split')}
+            className="h-8 w-8 p-0 bg-white/95 hover:bg-white shadow-md border-2"
+            title={layoutMode === 'split' ? 'Switch to vertical layout' : 'Switch to horizontal layout'}
+          >
+            {layoutMode === 'split' ? (
+              <ArrowUpDown className="w-4 h-4" />
+            ) : (
+              <ArrowLeftRight className="w-4 h-4" />
+            )}
+          </Button>
+        </div>
+      )}
 
       <div className={getLayoutClasses()}>
         {/* Chat Panel */}

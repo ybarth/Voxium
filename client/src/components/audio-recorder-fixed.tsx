@@ -1,0 +1,705 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown, Eye, EyeOff } from "lucide-react";
+import useAudioRecorder from "@/hooks/use-audio-recorder";
+import FileUpload from "@/components/file-upload";
+import ChunkingParameters from "@/components/chunking-parameters";
+import LiveAudioVisualization from "@/components/live-audio-visualization";
+import TextToSpeechPlayer from "@/components/text-to-speech-player";
+import AudioTimeline from "@/components/audio-timeline";
+import CustomAudioTimeline from "@/components/custom-audio-timeline";
+import AudioWaveformView from "@/components/audio-waveform-view";
+import ViewSwitcher, { type ViewMode } from "@/components/view-switcher";
+import { formatDuration } from "@/lib/audio-utils";
+import { ChunkAnalyzer } from "@/lib/chunk-analyzer";
+import { ChunkingProcessor, DEFAULT_CHUNKING_CONFIG, type ChunkingConfig } from "@/lib/chunking-config";
+import type { AudioSegment } from "@shared/schema";
+
+interface AudioRecorderProps {
+  onSendMessage: (content: string, audioSegments?: AudioSegment[]) => void;
+  disabled?: boolean;
+}
+
+interface TranscriptionResult {
+  text: string;
+  segments?: AudioSegment[];
+}
+
+export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorderProps) {
+  const {
+    isRecording,
+    isPaused,
+    audioLevel,
+    duration,
+    startRecording,
+    stopRecording,
+    pauseRecording,
+    resumeRecording,
+    resetRecording,
+    liveSegments,
+    audioBlob: hookAudioBlob
+  } = useAudioRecorder();
+
+  const [transcription, setTranscription] = useState<TranscriptionResult | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [inputMode, setInputMode] = useState<'record' | 'upload'>('record');
+  const [allSegments, setAllSegments] = useState<AudioSegment[]>([]);
+  const [combinedText, setCombinedText] = useState("");
+  const [isAppendMode, setIsAppendMode] = useState(false);
+  const [appendHistory, setAppendHistory] = useState<string[]>([]);
+
+  const [timelineCursorPosition, setTimelineCursorPosition] = useState<number>(0);
+  const [isPlayingFromCursor, setIsPlayingFromCursor] = useState(false);
+  const [insertionType, setInsertionType] = useState<'at' | 'before' | 'after'>('at');
+  const [chunkingConfig, setChunkingConfig] = useState<ChunkingConfig>(DEFAULT_CHUNKING_CONFIG);
+  const [chunkingProcessor] = useState(() => new ChunkingProcessor(chunkingConfig));
+  
+  // Dual view system state
+  const [currentView, setCurrentView] = useState<ViewMode>('chunks');
+  const [selectedSegmentIndex, setSelectedSegmentIndex] = useState<number>(0);
+  
+  // Visibility state for interface sections
+  const [showRecordingTabs, setShowRecordingTabs] = useState(true);
+  const [showVoiceRecording, setShowVoiceRecording] = useState(true);
+  const [showViewSection, setShowViewSection] = useState(true);
+  const [showChunkingParams, setShowChunkingParams] = useState(true);
+  
+  // Use audio blob from hook, but maintain local state for file uploads
+  const audioBlob = hookAudioBlob || selectedFile;
+
+  const chunkAnalyzer = new ChunkAnalyzer();
+
+  const transcribeAudio = async (blob: Blob, filename?: string) => {
+    setIsTranscribing(true);
+    setRecordingError(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('audio', blob, filename || 'recording.webm');
+
+      const response = await fetch('/api/transcribe-audio', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Transcription failed');
+      }
+
+      const result = await response.json();
+      
+      // Handle new transcription with insertion support
+      const newText = result.text;
+      const newSegments = result.segments || [];
+      
+      let updatedSegments: AudioSegment[];
+      let appendedText: string;
+      
+      if (isAppendMode && allSegments.length > 0) {
+        // Calculate insertion point based on cursor position and insertion type
+        let insertIndex = timelineCursorPosition;
+        
+        if (insertionType === 'before') {
+          insertIndex = Math.max(0, timelineCursorPosition);
+        } else if (insertionType === 'after') {
+          insertIndex = Math.min(allSegments.length, timelineCursorPosition + 1);
+        } else { // 'at' - replace
+          insertIndex = timelineCursorPosition;
+        }
+        
+        const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
+          ...seg,
+          id: `${Date.now()}-${index}`,
+          segmentIndex: insertIndex + index,
+          isInserted: true,
+          insertionType: insertionType
+        }));
+        
+        if (insertionType === 'at' && timelineCursorPosition < allSegments.length) {
+          // Replace the segment at cursor position
+          updatedSegments = [
+            ...allSegments.slice(0, insertIndex),
+            ...insertedSegments,
+            ...allSegments.slice(insertIndex + 1)
+          ];
+        } else {
+          // Insert at position (before or after)
+          updatedSegments = [
+            ...allSegments.slice(0, insertIndex),
+            ...insertedSegments,
+            ...allSegments.slice(insertIndex)
+          ];
+        }
+        
+        // Update segment indices
+        updatedSegments = updatedSegments.map((seg, index) => ({
+          ...seg,
+          segmentIndex: index
+        }));
+        
+        appendedText = updatedSegments.map(seg => seg.text.trim()).join(' ');
+        
+        // Add to append history
+        setAppendHistory(prev => [...prev, `${insertionType} ${insertIndex}: ${newText}`]);
+        console.log(`Appended at ${insertionType} position ${insertIndex}:`, newText);
+      } else {
+        // First transcription or not in append mode
+        const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
+          ...seg,
+          id: `${Date.now()}-${index}`,
+          segmentIndex: index
+        }));
+        
+        updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
+          ...seg,
+          id: `${Date.now()}-${index}`,
+          segmentIndex: allSegments.length + index
+        }))];
+        
+        appendedText = updatedSegments.map(seg => seg.text.trim()).join(' ');
+        
+        if (isAppendMode) {
+          setAppendHistory(prev => [...prev, `Initial: ${newText}`]);
+        }
+      }
+      
+      // Store all segments for reprocessing
+      setAllSegments(updatedSegments);
+      setCombinedText(appendedText);
+      
+      // Use chunking processor for intelligent segmentation
+      const processedSegments = chunkingProcessor.processSegments(updatedSegments, appendedText);
+      
+      setTranscription({
+        text: processedSegments.map(seg => seg.text.trim()).join(' '),
+        segments: processedSegments
+      });
+      
+      // Turn off append mode after successful transcription
+      setIsAppendMode(false);
+      
+      console.log('Transcription completed:', {
+        segments: processedSegments.length,
+        appendMode: isAppendMode,
+        insertionType: insertionType,
+        cursorPosition: timelineCursorPosition
+      });
+      
+    } catch (error) {
+      setRecordingError(error instanceof Error ? error.message : 'Transcription failed');
+      console.error('Transcription error:', error);
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const handleStartRecording = async () => {
+    try {
+      setRecordingError(null);
+      await startRecording();
+    } catch (error) {
+      setRecordingError(error instanceof Error ? error.message : 'Failed to start recording');
+    }
+  };
+
+  const handleStopRecording = async () => {
+    try {
+      setRecordingError(null);
+      const blob = await stopRecording();
+      if (blob) {
+        await transcribeAudio(blob);
+        // Auto-switch to chunks view when transcription is complete
+        setCurrentView('chunks');
+      }
+    } catch (error) {
+      setRecordingError(error instanceof Error ? error.message : 'Failed to stop recording');
+    }
+  };
+
+  const handleFileSelect = (file: File) => {
+    setSelectedFile(file);
+    setTranscription(null);
+    setRecordingError(null);
+  };
+
+  const transcribeUploadedFile = async () => {
+    if (!selectedFile) return;
+    await transcribeAudio(selectedFile, selectedFile.name);
+  };
+
+  const handleReanalyzeTranscription = () => {
+    if (!transcription?.segments) return;
+
+    // Use chunking processor to reanalyze
+    const reanalyzedSegments = chunkingProcessor.processSegments(
+      transcription.segments, 
+      transcription.text
+    );
+
+    setTranscription({
+      text: reanalyzedSegments.map(seg => seg.text.trim()).join(' '),
+      segments: reanalyzedSegments
+    });
+  };
+
+  const handleSendMessage = () => {
+    if (transcription) {
+      onSendMessage(transcription.text, transcription.segments);
+      handleClearAll();
+    }
+  };
+
+  const handleClearAll = () => {
+    setTranscription(null);
+    setAllSegments([]);
+    setCombinedText("");
+    setSelectedFile(null);
+    setIsAppendMode(false);
+    setAppendHistory([]);
+    setTimelineCursorPosition(0);
+    setIsPlayingFromCursor(false);
+    resetRecording();
+  };
+
+  const handleSegmentsReorder = (newSegments: AudioSegment[]) => {
+    if (!transcription) return;
+    
+    setTranscription({
+      ...transcription,
+      segments: newSegments,
+      text: newSegments.map(seg => seg.text.trim()).join(' ')
+    });
+  };
+
+  const handleInsertAt = (position: number) => {
+    setTimelineCursorPosition(position);
+    setIsAppendMode(true);
+    setTranscription(null);
+    console.log('Insert at timeline position:', position);
+  };
+
+  const handleChunkingConfigChange = (newConfig: ChunkingConfig) => {
+    setChunkingConfig(newConfig);
+    chunkingProcessor.updateConfig(newConfig);
+    
+    // Use the original segments for reprocessing to avoid corrupted state
+    if (transcription && allSegments.length > 0) {
+      console.log('Reprocessing from original segments:', allSegments.length);
+      const reprocessedSegments = chunkingProcessor.processSegments(
+        allSegments, 
+        combinedText || transcription.text
+      );
+      
+      setTranscription({
+        text: reprocessedSegments.map(seg => seg.text).join(' '),
+        segments: reprocessedSegments
+      });
+      
+      console.log('Chunking config changed, reprocessed segments:', reprocessedSegments.length);
+    }
+  };
+
+  const handleTimelinePlayFromPosition = (position: number) => {
+    setTimelineCursorPosition(position);
+    setIsPlayingFromCursor(true);
+    console.log('Timeline play from position:', position);
+  };
+
+  // Dual view system handlers
+  const handleViewChange = (view: ViewMode) => {
+    setCurrentView(view);
+    console.log('Switched to view:', view);
+  };
+
+  const handleSegmentSelect = (segmentIndex: number) => {
+    setSelectedSegmentIndex(segmentIndex);
+    setTimelineCursorPosition(segmentIndex);
+    console.log('Selected segment:', segmentIndex);
+  };
+
+  const handleWaveformPlayFromPosition = (position: number) => {
+    console.log('Waveform play from position:', position);
+  };
+
+  const handleWaveformInsertAt = (position: number, insertType: 'replace' | 'between') => {
+    console.log('Waveform insert at position:', position, 'type:', insertType);
+    
+    if (insertType === 'replace') {
+      setTimelineCursorPosition(position);
+      setInsertionType('at');
+    } else {
+      setTimelineCursorPosition(position);
+      setInsertionType('after');
+    }
+    
+    setIsAppendMode(true);
+    setTranscription(null);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Interface Visibility Controls */}
+      <div className="flex items-center justify-end space-x-2 p-2 bg-muted/30 rounded-lg">
+        <span className="text-xs text-muted-foreground mr-2">Interface Controls:</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowRecordingTabs(!showRecordingTabs)}
+          className="h-6 w-6 p-0"
+          title={showRecordingTabs ? "Hide Live/Upload tabs" : "Show Live/Upload tabs"}
+        >
+          {showRecordingTabs ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">Live/Upload</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowVoiceRecording(!showVoiceRecording)}
+          className="h-6 w-6 p-0"
+          title={showVoiceRecording ? "Hide voice recording" : "Show voice recording"}
+        >
+          {showVoiceRecording ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">Recording</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowViewSection(!showViewSection)}
+          className="h-6 w-6 p-0"
+          title={showViewSection ? "Hide view section" : "Show view section"}
+        >
+          {showViewSection ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">View</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowChunkingParams(!showChunkingParams)}
+          className="h-6 w-6 p-0"
+          title={showChunkingParams ? "Hide chunking parameters" : "Show chunking parameters"}
+        >
+          {showChunkingParams ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">Chunking</span>
+      </div>
+
+      {/* Prominent Action Buttons - Always at top when transcription exists */}
+      {transcription && (
+        <div className="sticky top-0 z-10 bg-white p-4 border-2 border-red-300 rounded-lg shadow-lg">
+          <div className="text-center text-sm font-semibold text-red-800 mb-3">
+            Transcription Complete - Choose Next Action
+          </div>
+          <div className="flex justify-center space-x-4">
+            <Button
+              variant="outline"
+              onClick={handleClearAll}
+              disabled={disabled || isTranscribing}
+              className="text-red-600 hover:text-red-700 border-red-300"
+            >
+              Discard
+            </Button>
+            <div className="flex items-center space-x-3">
+              <div className="flex items-center space-x-2">
+                <Select value={insertionType} onValueChange={(value: 'at' | 'before' | 'after') => setInsertionType(value)}>
+                  <SelectTrigger className="w-[130px] h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="at">Insert At</SelectItem>
+                    <SelectItem value="before">Insert Before</SelectItem>
+                    <SelectItem value="after">Insert After</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  onClick={() => {
+                    setIsAppendMode(true);
+                    console.log(`Setting append mode: ${insertionType} at timeline cursor position:`, timelineCursorPosition);
+                    setTranscription(null);
+                  }}
+                  disabled={disabled || isTranscribing}
+                  className="bg-red-500 hover:bg-red-600 text-white font-bold px-6"
+                >
+                  Record
+                </Button>
+              </div>
+            </div>
+            <Button
+              onClick={handleSendMessage}
+              disabled={disabled || isTranscribing}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+            >
+              Send Message
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Input Mode Tabs */}
+      {showRecordingTabs && (
+        <Tabs value={inputMode} onValueChange={(value) => setInputMode(value as 'record' | 'upload')}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="record" className="flex items-center space-x-2">
+              <Mic className="w-4 h-4" />
+              <span>Live Recording</span>
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="flex items-center space-x-2">
+              <FileAudio className="w-4 h-4" />
+              <span>Upload Audio</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="record" className="space-y-4">
+            {/* Voice Recording Section */}
+            {showVoiceRecording && (
+              <Card className="bg-muted/50 p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-2">
+                    <Mic className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium">Voice Recording</span>
+                    <span className="text-xs text-muted-foreground">
+                      {isRecording 
+                        ? isPaused 
+                          ? `Paused • ${formatDuration(duration)}`
+                          : `Recording • ${formatDuration(duration)}`
+                        : transcription 
+                          ? "Ready to send"
+                          : "Ready"
+                      }
+                    </span>
+                  </div>
+                </div>
+
+                {/* Live visualization */}
+                <div className="mb-4">
+                  <LiveAudioVisualization segments={liveSegments} />
+                </div>
+
+                {/* Recording Controls */}
+                <div className="flex items-center justify-center space-x-3">
+                  {!isRecording ? (
+                    <Button
+                      onClick={handleStartRecording}
+                      disabled={disabled || isTranscribing}
+                      size="lg"
+                      className="bg-red-500 hover:bg-red-600 text-white px-8 py-3"
+                    >
+                      <Mic className="w-5 h-5 mr-2" />
+                      Start Recording
+                    </Button>
+                  ) : (
+                    <div className="flex items-center space-x-3">
+                      <Button
+                        onClick={isPaused ? resumeRecording : pauseRecording}
+                        variant="outline"
+                        size="lg"
+                        className="px-6"
+                      >
+                        {isPaused ? <Play className="w-5 h-5" /> : <Pause className="w-5 h-5" />}
+                      </Button>
+                      <Button
+                        onClick={handleStopRecording}
+                        disabled={disabled || isTranscribing}
+                        size="lg"
+                        className="bg-primary hover:bg-primary/90 px-8"
+                      >
+                        <Square className="w-5 h-5 mr-2" />
+                        Stop & Transcribe
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            )}
+
+            {/* Chunking Parameters Section */}
+            {showChunkingParams && (
+              <div className="space-y-2">
+                <ChunkingParameters
+                  config={chunkingConfig}
+                  onConfigChange={handleChunkingConfigChange}
+                  segments={transcription?.segments}
+                  originalText={transcription?.text}
+                  disabled={disabled || isTranscribing}
+                />
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="upload" className="space-y-4">
+            {/* File Upload Component */}
+            <FileUpload
+              onFileSelect={handleFileSelect}
+              disabled={disabled || isTranscribing}
+            />
+
+            {/* Upload Controls */}
+            <div className="mt-4 space-y-3">
+              {/* File Status Display */}
+              {selectedFile && (
+                <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <FileAudio className="w-4 h-4 text-blue-600" />
+                      <span className="text-sm font-medium text-blue-900">
+                        {selectedFile.name}
+                      </span>
+                    </div>
+                    <span className="text-xs text-blue-600">
+                      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Transcription Button */}
+              {selectedFile && !transcription && (
+                <div className="flex justify-center">
+                  <Button
+                    onClick={transcribeUploadedFile}
+                    disabled={disabled || isTranscribing}
+                    className="w-full max-w-sm bg-primary hover:bg-primary/90 text-white py-3"
+                    size="lg"
+                  >
+                    {isTranscribing ? (
+                      <>
+                        <Upload className="w-5 h-5 mr-2 animate-spin" />
+                        Transcribing Audio...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-5 h-5 mr-2" />
+                        Transcribe Audio File
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+
+              {/* Chunking Parameters for Upload */}
+              {showChunkingParams && selectedFile && (
+                <div className="space-y-2">
+                  <ChunkingParameters
+                    config={chunkingConfig}
+                    onConfigChange={handleChunkingConfigChange}
+                    segments={transcription?.segments}
+                    originalText={transcription?.text}
+                    disabled={disabled || isTranscribing}
+                  />
+                </div>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+      )}
+
+      {/* View Section */}
+      {showViewSection && transcription && (
+        <Card className="p-4">
+          <div className="space-y-4">
+            {/* View Switcher */}
+            <ViewSwitcher
+              currentView={currentView}
+              onViewChange={handleViewChange}
+              hasAudio={!!audioBlob}
+              isRecording={isRecording}
+            />
+
+            {/* Content based on current view */}
+            {currentView === 'chunks' ? (
+              transcription.segments && transcription.segments.length > 0 ? (
+                <CustomAudioTimeline
+                  segments={transcription.segments}
+                  onSegmentsReorder={handleSegmentsReorder}
+                  onInsertAt={handleInsertAt}
+                  onPlayFromPosition={handleTimelinePlayFromPosition}
+                  onCursorPositionChange={setTimelineCursorPosition}
+                  isPlaying={isPlayingFromCursor}
+                  currentPlayPosition={timelineCursorPosition}
+                  isCustomMode={true}
+                />
+              ) : (
+                <div className="text-center text-muted-foreground py-8">
+                  No audio segments available. Start recording or upload a file.
+                </div>
+              )
+            ) : (
+              audioBlob && (
+                <AudioWaveformView
+                  segments={transcription.segments || []}
+                  audioBlob={audioBlob}
+                  isRecording={isRecording}
+                  audioLevel={audioLevel}
+                  onPlayFromPosition={handleWaveformPlayFromPosition}
+                  onInsertAt={handleWaveformInsertAt}
+                  onSegmentSelect={handleSegmentSelect}
+                  selectedSegmentIndex={selectedSegmentIndex}
+                />
+              )
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Error Display */}
+      {recordingError && (
+        <Card className="p-4 border-red-200 bg-red-50">
+          <p className="text-red-600 text-sm">{recordingError}</p>
+        </Card>
+      )}
+
+      {/* Transcription Display */}
+      <Card className="p-4">
+        {isTranscribing ? (
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+        ) : transcription ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold">Transcription</h3>
+              <div className="flex items-center space-x-2">
+                {allSegments.length > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    {transcription.segments?.length || 0} segments
+                  </span>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleReanalyzeTranscription}
+                  disabled={disabled || isTranscribing}
+                  className="text-xs"
+                >
+                  Reanalyze
+                </Button>
+              </div>
+            </div>
+            <p className="text-sm leading-relaxed bg-muted/50 p-3 rounded-lg">
+              {transcription.text}
+            </p>
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-sm text-center py-4">
+            {inputMode === 'record' 
+              ? "Transcription will appear here as you speak..."
+              : "Upload an audio file to see transcription here..."
+            }
+          </p>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown } from "lucide-react";
+import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown, Eye, EyeOff } from "lucide-react";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
 import FileUpload from "@/components/file-upload";
 import ChunkingParameters from "@/components/chunking-parameters";
@@ -63,6 +63,12 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   // Dual view system state
   const [currentView, setCurrentView] = useState<ViewMode>('chunks');
   const [selectedSegmentIndex, setSelectedSegmentIndex] = useState<number>(0);
+  
+  // Visibility state for interface sections
+  const [showRecordingTabs, setShowRecordingTabs] = useState(true);
+  const [showVoiceRecording, setShowVoiceRecording] = useState(true);
+  const [showViewSection, setShowViewSection] = useState(true);
+  const [showChunkingParams, setShowChunkingParams] = useState(true);
   
   // Use audio blob from hook, but maintain local state for file uploads
   const audioBlob = hookAudioBlob || selectedFile;
@@ -359,6 +365,55 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
   return (
     <div className="space-y-4">
+      {/* Interface Visibility Controls */}
+      <div className="flex items-center justify-end space-x-2 p-2 bg-muted/30 rounded-lg">
+        <span className="text-xs text-muted-foreground mr-2">Interface Controls:</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowRecordingTabs(!showRecordingTabs)}
+          className="h-6 w-6 p-0"
+          title={showRecordingTabs ? "Hide Live/Upload tabs" : "Show Live/Upload tabs"}
+        >
+          {showRecordingTabs ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">Live/Upload</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowVoiceRecording(!showVoiceRecording)}
+          className="h-6 w-6 p-0"
+          title={showVoiceRecording ? "Hide voice recording" : "Show voice recording"}
+        >
+          {showVoiceRecording ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">Recording</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowViewSection(!showViewSection)}
+          className="h-6 w-6 p-0"
+          title={showViewSection ? "Hide view section" : "Show view section"}
+        >
+          {showViewSection ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">View</span>
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowChunkingParams(!showChunkingParams)}
+          className="h-6 w-6 p-0"
+          title={showChunkingParams ? "Hide chunking parameters" : "Show chunking parameters"}
+        >
+          {showChunkingParams ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+        </Button>
+        <span className="text-xs text-muted-foreground">Chunking</span>
+      </div>
+
       {/* Prominent Action Buttons - Always at top when transcription exists */}
       {transcription && (
         <div className="sticky top-0 z-10 bg-white p-4 border-2 border-red-300 rounded-lg shadow-lg">
@@ -419,22 +474,23 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       )}
 
       {/* Input Mode Tabs */}
-      <Tabs value={inputMode} onValueChange={(value) => setInputMode(value as 'record' | 'upload')}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="record" className="flex items-center space-x-2">
-            <Mic className="w-4 h-4" />
-            <span>Live Recording</span>
-          </TabsTrigger>
-          <TabsTrigger value="upload" className="flex items-center space-x-2">
-            <FileAudio className="w-4 h-4" />
-            <span>Upload Audio</span>
-          </TabsTrigger>
-        </TabsList>
+      {showRecordingTabs && (
+        <Tabs value={inputMode} onValueChange={(value) => setInputMode(value as 'record' | 'upload')}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="record" className="flex items-center space-x-2">
+              <Mic className="w-4 h-4" />
+              <span>Live Recording</span>
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="flex items-center space-x-2">
+              <FileAudio className="w-4 h-4" />
+              <span>Upload Audio</span>
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="record" className="space-y-4">
-
-
-          <Card className="bg-muted/50 p-4">
+          <TabsContent value="record" className="space-y-4">
+            {/* Voice Recording Section */}
+            {showVoiceRecording && (
+              <Card className="bg-muted/50 p-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center space-x-2">
                 <Mic className="w-4 h-4 text-primary" />
@@ -794,7 +850,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           )}
         </Card>
 
-      </Tabs>
+        </Tabs>
+      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { Palette, Download, Share, MoreVertical, Undo, Redo, Code, Eye, Plus, Me
 import type { CanvasArtifact } from "@shared/schema";
 
 interface CanvasPanelProps {
-  conversationId: string | null;
+  conversationId: number | null;
   onToggleChat?: () => void;
   chatVisible?: boolean;
   layoutMode?: 'split' | 'chat-full' | 'canvas-full' | 'vertical';

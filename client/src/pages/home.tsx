@@ -1,20 +1,16 @@
 import { useState, useEffect } from "react";
 import ChatPanel from "@/components/chat-panel";
 import CanvasPanel from "@/components/canvas-panel";
-import FirebaseConversationList from "@/components/firebase-conversation-list";
 import { Button } from "@/components/ui/button";
 import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical, PanelLeftClose, PanelRightClose, Columns2, ArrowUpDown, ArrowLeftRight } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useAuth } from "@/hooks/use-auth";
 
 export default function Home() {
   const [showCanvas, setShowCanvas] = useState(true);
-  const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
-  const [showConversationList, setShowConversationList] = useState(true);
+  const [currentConversationId, setCurrentConversationId] = useState<number | null>(null);
   const [layoutMode, setLayoutMode] = useState<'split' | 'chat-full' | 'canvas-full' | 'vertical'>('split');
   const [showLayoutControls, setShowLayoutControls] = useState(false);
   const isMobile = useIsMobile();
-  const { user } = useAuth();
 
   // Auto-adjust layout for mobile
   useEffect(() => {
@@ -213,16 +209,6 @@ export default function Home() {
       )}
 
       <div className={getLayoutClasses()}>
-        {/* Conversation List */}
-        {showConversationList && !isMobile && (
-          <div className="w-64 border-r flex-shrink-0">
-            <FirebaseConversationList 
-              selectedConversationId={currentConversationId}
-              onConversationSelect={setCurrentConversationId}
-            />
-          </div>
-        )}
-
         {/* Chat Panel */}
         <div className={getChatClasses()}>
           <ChatPanel 

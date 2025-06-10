@@ -281,41 +281,6 @@ export default function CustomAudioTimeline({
 
   return (
     <div className="space-y-4 h-full">
-      {/* Timeline Controls - Fixed header */}
-      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg flex-shrink-0">
-        <div className="flex items-center space-x-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onPlayFromPosition(cursor.position)}
-            className="flex items-center space-x-1"
-          >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            <span>Play from cursor</span>
-          </Button>
-          
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onInsertAt(cursor.position)}
-            className="flex items-center space-x-1 bg-blue-50 hover:bg-blue-100"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Insert here</span>
-          </Button>
-
-          {isCustomMode && (
-            <div className="text-xs text-gray-500">
-              {focusedSegment !== null ? `Focused: Chunk ${focusedSegment + 1}` : 'Click a chunk to focus'}
-            </div>
-          )}
-        </div>
-        
-        <div className="text-sm text-gray-600">
-          Cursor at position: {cursor.position} / {segments.length}
-        </div>
-      </div>
-
       {/* Timeline - Scrollable content */}
       <div ref={timelineRef} className="relative flex-1 overflow-y-auto">
         <div className="flex flex-col space-y-2 pb-4">

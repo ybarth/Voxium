@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
@@ -47,6 +47,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   const [enhancedEngine, setEnhancedEngine] = useState<EnhancedSpeechEngine | null>(null);
   const [speedPresets] = useState<SpeedPreset[]>([]);
   const [showWPM, setShowWPM] = useState(false);
+  const segmentRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>({
     voiceId: '',
@@ -93,6 +94,25 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       setIsPlaying(false);
     }
   }, [isVisible, enhancedEngine, isPlaying]);
+
+  // Initialize refs array when segments change
+  useEffect(() => {
+    segmentRefs.current = segmentRefs.current.slice(0, segments.length);
+  }, [segments.length]);
+
+  // Auto-scroll to current segment during playback
+  useEffect(() => {
+    if (isPlaying && segmentRefs.current[currentSegmentIndex]) {
+      const currentSegmentElement = segmentRefs.current[currentSegmentIndex];
+      if (currentSegmentElement) {
+        currentSegmentElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+          inline: 'nearest'
+        });
+      }
+    }
+  }, [currentSegmentIndex, isPlaying]);
 
   const speakSegment = useCallback(async (segmentIndex: number) => {
     if (!enhancedEngine || !segments[segmentIndex]) return;
@@ -696,17 +716,18 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       </div>
 
       {/* Audio Segments with Current Segment Highlight */}
-      <Card className="flex-1 p-3 bg-white border border-gray-200 flex flex-col">
+      <Card className="p-3 bg-white border border-gray-200">
         <div className="flex items-center justify-between mb-3">
           <div className="text-xs text-gray-600">Audio Segments:</div>
           <div className="text-xs text-gray-500">
             Currently reading: Segment {currentSegmentIndex + 1}
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto space-y-1">
+        <div className="space-y-1">
           {segments.map((segment, index) => (
             <div
               key={`tts-segment-${segment.id}-${index}`}
+              ref={(el) => (segmentRefs.current[index] = el)}
               className={`p-3 rounded-lg border transition-all ${
                 index === currentSegmentIndex
                   ? 'bg-blue-100 border-blue-300 shadow-sm ring-1 ring-blue-200'

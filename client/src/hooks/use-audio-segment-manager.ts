@@ -66,7 +66,7 @@ export function useAudioSegmentManager(): UseAudioSegmentManagerReturn {
     }
   }, []);
 
-  const playSegment = useCallback(async (segmentId: number): Promise<void> => {
+  const playSegment = useCallback(async (segmentId: string): Promise<void> => {
     if (!playerRef.current || !slicerRef.current) return;
 
     try {
@@ -100,7 +100,7 @@ export function useAudioSegmentManager(): UseAudioSegmentManagerReturn {
     }
   }, []);
 
-  const getSegmentAudio = useCallback((segmentId: number): AudioSlice | undefined => {
+  const getSegmentAudio = useCallback((segmentId: string): AudioSlice | undefined => {
     return slicerRef.current?.getSlice(segmentId);
   }, []);
 

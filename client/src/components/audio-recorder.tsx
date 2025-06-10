@@ -417,7 +417,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
     try {
       // Use the audio segment manager for precise playback
-      await playSegment(currentSegment.id);
+      await playSegment(currentSegment.id.toString());
       console.log(`Playing segment ${targetIndex + 1}: "${currentSegment.text}" (${currentSegment.startTime}s - ${currentSegment.endTime}s)`);
     } catch (error) {
       console.error('Error playing segment audio:', error);

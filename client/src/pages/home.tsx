@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import ChatPanel from "@/components/chat-panel";
 import CanvasPanel from "@/components/canvas-panel";
 import { Button } from "@/components/ui/button";
-import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical } from "lucide-react";
+import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical, PanelLeftClose, PanelRightClose } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Home() {
@@ -22,6 +22,44 @@ export default function Home() {
       setLayoutMode('split');
     }
   }, [isMobile]);
+
+  // Keyboard shortcuts for panel toggling
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Only handle shortcuts when not in input fields
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey) {
+        switch (e.key) {
+          case '1':
+            e.preventDefault();
+            handleLayoutChange('chat-full');
+            break;
+          case '2':
+            e.preventDefault();
+            handleLayoutChange('split');
+            break;
+          case '3':
+            e.preventDefault();
+            handleLayoutChange('canvas-full');
+            break;
+          case 'h':
+            e.preventDefault();
+            if (layoutMode === 'split') {
+              handleLayoutChange('chat-full');
+            } else if (layoutMode === 'chat-full') {
+              handleLayoutChange('split');
+            }
+            break;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [layoutMode]);
 
   const handleLayoutChange = (mode: 'split' | 'chat-full' | 'canvas-full') => {
     setLayoutMode(mode);
@@ -102,7 +140,7 @@ export default function Home() {
               size="sm"
               onClick={() => handleLayoutChange('split')}
               className="h-7 px-2 text-xs"
-              title="Split View"
+              title="Split View (Ctrl+2)"
             >
               <SplitSquareVertical className="h-3 w-3 mr-1" />
               Split
@@ -112,9 +150,9 @@ export default function Home() {
               size="sm"
               onClick={() => handleLayoutChange('chat-full')}
               className="h-7 px-2 text-xs"
-              title="Chat Only"
+              title="Chat Only (Ctrl+1)"
             >
-              <Maximize2 className="h-3 w-3 mr-1" />
+              <PanelLeftClose className="h-3 w-3 mr-1" />
               Chat
             </Button>
             <Button
@@ -122,9 +160,9 @@ export default function Home() {
               size="sm"
               onClick={() => handleLayoutChange('canvas-full')}
               className="h-7 px-2 text-xs"
-              title="Canvas Only"
+              title="Canvas Only (Ctrl+3)"
             >
-              <Palette className="h-3 w-3 mr-1" />
+              <PanelRightClose className="h-3 w-3 mr-1" />
               Canvas
             </Button>
           </div>

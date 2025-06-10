@@ -40,6 +40,16 @@ export default function CanvasPanel({ conversationId, onToggleChat, chatVisible,
             </div>
           </div>
           <div className="flex items-center space-x-2">
+            {onToggleChat && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={onToggleChat}
+                title={chatVisible ? "Hide chat panel" : "Show chat panel"}
+              >
+                {chatVisible ? <EyeOff className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />}
+              </Button>
+            )}
             <Button variant="ghost" size="sm">
               <Download className="w-4 h-4" />
             </Button>

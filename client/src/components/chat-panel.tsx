@@ -36,6 +36,11 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
   };
 
   const getMessagesContainerStyle = () => {
+    // If no conversation, minimize space
+    if (!conversationId) {
+      return { height: 'auto', minHeight: '20px' };
+    }
+    
     if (isMobile) {
       if (inputAreaExpanded) return { height: '40vh' };
       return { height: '60vh' };
@@ -49,6 +54,11 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
   };
 
   const getInputContainerStyle = () => {
+    // If no conversation, expand input area to use available space
+    if (!conversationId) {
+      return { height: 'calc(100vh - 120px)' };
+    }
+    
     if (isMobile) {
       if (inputAreaExpanded) return { height: '60vh' };
       return { height: '40vh' };

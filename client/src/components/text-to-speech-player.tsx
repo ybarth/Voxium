@@ -373,6 +373,20 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     }
   };
 
+  // Calculate background color based on confidence level (silver to grey gradient)
+  const getConfidenceBackgroundColor = (confidence: number) => {
+    // Normalize confidence to 0-1 range
+    const normalizedConfidence = Math.max(0, Math.min(100, confidence)) / 100;
+    
+    // Calculate RGB values for silver to grey gradient
+    // Silver: rgb(192, 192, 192) - Grey: rgb(128, 128, 128)
+    const silverValue = 192;
+    const greyValue = 128;
+    const colorValue = Math.round(greyValue + (silverValue - greyValue) * normalizedConfidence);
+    
+    return `rgb(${colorValue}, ${colorValue}, ${colorValue})`;
+  };
+
   // WPM conversion utilities (assuming base reading speed of 150 WPM)
   const BASE_WPM = 150;
   const speedToWPM = (speed: number) => Math.round(speed * BASE_WPM);
@@ -730,9 +744,14 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
               ref={(el) => (segmentRefs.current[index] = el)}
               className={`p-3 rounded-lg border transition-all ${
                 index === currentSegmentIndex
-                  ? 'bg-blue-100 border-blue-300 shadow-sm ring-1 ring-blue-200'
-                  : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                  ? 'border-blue-300 shadow-sm ring-1 ring-blue-200'
+                  : 'border-gray-300 hover:brightness-110'
               }`}
+              style={{
+                backgroundColor: index === currentSegmentIndex 
+                  ? '#dbeafe' // Light blue for current segment
+                  : getConfidenceBackgroundColor(segment.confidence)
+              }}
             >
               {/* Current segment gets special treatment */}
               {index === currentSegmentIndex && (
@@ -754,13 +773,9 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                   {segment.text}
                 </span>
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <Badge 
-                    variant={segment.confidence >= 90 ? "default" : 
-                            segment.confidence >= 75 ? "secondary" : "destructive"}
-                    className="text-xs"
-                  >
+                  <span className="text-xs text-gray-600 font-medium px-2 py-1 bg-white/70 rounded">
                     {segment.confidence}%
-                  </Badge>
+                  </span>
                   {/* Primary action buttons */}
                   <Button
                     variant="ghost"

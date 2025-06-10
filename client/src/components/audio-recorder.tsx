@@ -475,6 +475,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                 <Button
                   onClick={() => {
                     setIsAppendMode(true);
+                    setShowVoiceRecording(true);
                     console.log(`Setting append mode: ${insertionType} at timeline cursor position:`, timelineCursorPosition);
                     setTranscription(null);
                   }}

@@ -278,6 +278,11 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     setTimelineCursorPosition(0);
     setIsPlayingFromCursor(false);
     resetRecording();
+    
+    // Show voice recording window if it's hidden
+    if (!showVoiceRecording) {
+      setShowVoiceRecording(true);
+    }
   };
 
   const handleSegmentsReorder = (newSegments: AudioSegment[]) => {

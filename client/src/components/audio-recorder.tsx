@@ -523,11 +523,16 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   </SelectContent>
                 </Select>
                 <Button
-                  onClick={() => {
+                  onClick={async () => {
                     setIsAppendMode(true);
                     setShowVoiceRecording(true);
                     console.log(`Setting append mode: ${insertionType} at timeline cursor position:`, timelineCursorPosition);
                     setTranscription(null);
+                    
+                    // Automatically start recording after a brief delay
+                    setTimeout(async () => {
+                      await handleStartRecording();
+                    }, 100);
                   }}
                   disabled={disabled || isTranscribing}
                   className="bg-red-500 hover:bg-red-600 text-white font-bold px-6"

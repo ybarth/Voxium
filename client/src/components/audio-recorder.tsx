@@ -344,7 +344,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       return;
     }
 
-    const currentSegment = transcription.segments[selectedSegmentIndex] || transcription.segments[0];
+    const currentSegment = transcription.segments[currentSegmentIndex] || transcription.segments[0];
     if (!currentSegment) {
       console.warn('No segment selected for playback');
       return;
@@ -352,7 +352,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
     try {
       // Create audio context and load the audio blob
-      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const audioContext = new AudioContext();
       const arrayBuffer = await audioBlob.arrayBuffer();
       const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
       
@@ -369,7 +369,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       // Play only the segment portion
       source.start(0, startTime, duration);
       
-      console.log(`Playing segment ${selectedSegmentIndex + 1}: "${currentSegment.text}" (${startTime}s - ${endTime}s)`);
+      console.log(`Playing currently reading segment ${currentSegmentIndex + 1}: "${currentSegment.text}" (${startTime}s - ${endTime}s)`);
     } catch (error) {
       console.error('Error playing segment audio:', error);
     }

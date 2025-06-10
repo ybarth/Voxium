@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Mic, Square, Play, Pause, Upload, FileAudio, ChevronDown, Eye, EyeOff, Settings } from "lucide-react";
 import useAudioRecorder from "@/hooks/use-audio-recorder";
+import { useAudioSegmentManager } from "@/hooks/use-audio-segment-manager";
 import FileUpload from "@/components/file-upload";
 import ChunkingParameters from "@/components/chunking-parameters";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
@@ -43,6 +44,18 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     liveSegments,
     audioBlob: hookAudioBlob
   } = useAudioRecorder();
+
+  const {
+    audioSlices,
+    isSlicing,
+    isPlayingSegment,
+    loadAudio,
+    updateSegments,
+    playSegment,
+    stopPlayback,
+    getSegmentAudio,
+    error: audioSlicingError
+  } = useAudioSegmentManager();
 
   const [transcription, setTranscription] = useState<TranscriptionResult | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -203,6 +216,16 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         insertionType: insertionType,
         cursorPosition: timelineCursorPosition
       });
+
+      // Load and slice audio for precise segment playback
+      if (blob) {
+        try {
+          await loadAudio(blob);
+          await updateSegments(processedSegments);
+        } catch (error) {
+          console.error('Failed to process audio segments:', error);
+        }
+      }
       
     } catch (error) {
       setRecordingError(error instanceof Error ? error.message : 'Transcription failed');
@@ -358,39 +381,23 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   };
 
   const handlePlaySegmentBack = async (segmentIndex?: number) => {
-    if (!audioBlob || !transcription?.segments || transcription.segments.length === 0) {
-      console.warn('No audio or segments available for playback');
+    if (!transcription?.segments || transcription.segments.length === 0) {
+      console.warn('No segments available for playback');
       return;
     }
 
     // Use provided index or fall back to current segment
     const targetIndex = segmentIndex !== undefined ? segmentIndex : currentSegmentIndex;
-    const currentSegment = transcription.segments[targetIndex] || transcription.segments[0];
+    const currentSegment = transcription.segments[targetIndex];
     if (!currentSegment) {
       console.warn('No segment selected for playback');
       return;
     }
 
     try {
-      // Create audio context and load the audio blob
-      const audioContext = new AudioContext();
-      const arrayBuffer = await audioBlob.arrayBuffer();
-      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
-      
-      // Calculate playback time range based on segment timing
-      const startTime = currentSegment.startTime / 1000; // Convert to seconds
-      const endTime = currentSegment.endTime / 1000;
-      const duration = endTime - startTime;
-      
-      // Create audio source and play the segment
-      const source = audioContext.createBufferSource();
-      source.buffer = audioBuffer;
-      source.connect(audioContext.destination);
-      
-      // Play only the segment portion
-      source.start(0, startTime, duration);
-      
-      console.log(`Playing segment ${targetIndex + 1}: "${currentSegment.text}" (${startTime}s - ${endTime}s)`);
+      // Use the audio segment manager for precise playback
+      await playSegment(currentSegment.id);
+      console.log(`Playing segment ${targetIndex + 1}: "${currentSegment.text}" (${currentSegment.startTime}s - ${currentSegment.endTime}s)`);
     } catch (error) {
       console.error('Error playing segment audio:', error);
     }

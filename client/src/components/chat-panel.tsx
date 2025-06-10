@@ -6,8 +6,7 @@ import AudioRecorder from "./audio-recorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown } from "lucide-react";
-import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
+import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Message, AudioSegment } from "@shared/schema";
 
@@ -23,26 +22,43 @@ interface MessageWithSegments extends Message {
 export default function ChatPanel({ conversationId, onConversationChange }: ChatPanelProps) {
   const [textInput, setTextInput] = useState("");
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
-  const [panelSizes, setPanelSizes] = useState({ messages: 70, input: 30 });
+  const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
 
-  // Auto-adjust panel sizes based on device
-  useEffect(() => {
-    if (isMobile) {
-      setPanelSizes({ messages: 65, input: 35 });
-    } else {
-      setPanelSizes({ messages: 70, input: 30 });
-    }
-  }, [isMobile]);
-
   const toggleInputArea = () => {
-    if (inputAreaExpanded) {
-      setPanelSizes({ messages: 70, input: 30 });
-    } else {
-      setPanelSizes({ messages: 40, input: 60 });
-    }
     setInputAreaExpanded(!inputAreaExpanded);
+  };
+
+  const cycleMessagesHeight = () => {
+    const cycle = { normal: 'expanded', expanded: 'compact', compact: 'normal' } as const;
+    setMessagesHeight(cycle[messagesHeight]);
+  };
+
+  const getMessagesContainerStyle = () => {
+    if (isMobile) {
+      if (inputAreaExpanded) return { height: '40vh' };
+      return { height: '60vh' };
+    }
+    
+    switch (messagesHeight) {
+      case 'expanded': return { height: '70vh' };
+      case 'compact': return { height: '40vh' };
+      default: return { height: '55vh' };
+    }
+  };
+
+  const getInputContainerStyle = () => {
+    if (isMobile) {
+      if (inputAreaExpanded) return { height: '60vh' };
+      return { height: '40vh' };
+    }
+    
+    switch (messagesHeight) {
+      case 'expanded': return { height: '30vh' };
+      case 'compact': return { height: '60vh' };
+      default: return { height: '45vh' };
+    }
   };
 
   // Fetch messages for current conversation
@@ -98,9 +114,9 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
   };
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 lg:w-3/5">
+    <div className="flex-1 flex flex-col min-w-0">
       {/* Header */}
-      <Card className="border-b rounded-none bg-card border-l-0 border-r-0 border-t-0">
+      <Card className="border-b rounded-none bg-card border-l-0 border-r-0 border-t-0 shrink-0">
         <div className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
           <div className="flex items-center space-x-2 sm:space-x-3">
             <div className="w-6 h-6 sm:w-8 sm:h-8 bg-primary rounded-lg flex items-center justify-center">
@@ -114,6 +130,17 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
             </div>
           </div>
           <div className="flex items-center space-x-1 sm:space-x-2">
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={cycleMessagesHeight}
+              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+              title={`Messages: ${messagesHeight}`}
+            >
+              {messagesHeight === 'expanded' ? <Maximize2 className="w-3 h-3 sm:w-4 sm:h-4" /> : 
+               messagesHeight === 'compact' ? <Minimize2 className="w-3 h-3 sm:w-4 sm:h-4" /> :
+               <ChevronUp className="w-3 h-3 sm:w-4 sm:h-4" />}
+            </Button>
             <Button 
               variant="ghost" 
               size="sm"
@@ -133,69 +160,54 @@ export default function ChatPanel({ conversationId, onConversationChange }: Chat
         </div>
       </Card>
 
-      {/* Resizable Content */}
-      <PanelGroup direction="vertical" className="flex-1">
-        {/* Messages Panel */}
-        <Panel 
-          defaultSize={panelSizes.messages}
-          minSize={30}
-          maxSize={85}
-          className="flex flex-col"
-        >
-          <div className="flex-1 overflow-y-auto">
-            <ConversationThread 
-              messages={messages} 
-              isLoading={isLoading}
-              conversationId={conversationId}
+      {/* Messages */}
+      <div 
+        className="overflow-y-auto transition-all duration-300"
+        style={getMessagesContainerStyle()}
+      >
+        <ConversationThread 
+          messages={messages} 
+          isLoading={isLoading}
+          conversationId={conversationId}
+        />
+      </div>
+
+      {/* Input Area */}
+      <Card 
+        className="border-t rounded-none bg-white border-l-0 border-r-0 border-b-0 shrink-0 transition-all duration-300"
+        style={getInputContainerStyle()}
+      >
+        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col">
+          {/* Text Input */}
+          <div className="flex items-end space-x-2 sm:space-x-3 mb-3 sm:mb-4 shrink-0">
+            <div className="flex-1">
+              <Textarea
+                placeholder="Type a message or use voice recording below..."
+                value={textInput}
+                onChange={(e) => setTextInput(e.target.value)}
+                onKeyDown={handleKeyPress}
+                className="min-h-[40px] sm:min-h-[44px] max-h-24 sm:max-h-32 resize-none bg-muted/50 text-sm sm:text-base"
+                rows={1}
+              />
+            </div>
+            <Button 
+              onClick={handleTextSubmit}
+              disabled={!textInput.trim() || sendMessageMutation.isPending}
+              className="bg-primary hover:bg-primary/90 h-10 w-10 sm:h-11 sm:w-11 p-0"
+            >
+              <Send className="w-3 h-3 sm:w-4 sm:h-4" />
+            </Button>
+          </div>
+
+          {/* Audio Recording Interface */}
+          <div className="flex-1 min-h-0">
+            <AudioRecorder 
+              onSendMessage={handleSendMessage}
+              disabled={sendMessageMutation.isPending}
             />
           </div>
-        </Panel>
-
-        <PanelResizeHandle className="h-1 bg-border hover:bg-blue-200 transition-colors cursor-row-resize relative group">
-          <div className="absolute inset-x-0 top-1/2 h-0.5 bg-gray-300 group-hover:bg-blue-500 transition-colors" />
-        </PanelResizeHandle>
-
-        {/* Input Panel */}
-        <Panel 
-          defaultSize={panelSizes.input}
-          minSize={15}
-          maxSize={70}
-          className="flex flex-col"
-        >
-          <Card className="flex-1 border-t rounded-none bg-white border-l-0 border-r-0 border-b-0">
-            <div className="px-4 sm:px-6 py-3 sm:py-4">
-              {/* Text Input */}
-              <div className="flex items-end space-x-2 sm:space-x-3 mb-3 sm:mb-4">
-                <div className="flex-1">
-                  <Textarea
-                    placeholder="Type a message or use voice recording below..."
-                    value={textInput}
-                    onChange={(e) => setTextInput(e.target.value)}
-                    onKeyDown={handleKeyPress}
-                    className="min-h-[40px] sm:min-h-[44px] max-h-24 sm:max-h-32 resize-none bg-muted/50 text-sm sm:text-base"
-                    rows={1}
-                  />
-                </div>
-                <Button 
-                  onClick={handleTextSubmit}
-                  disabled={!textInput.trim() || sendMessageMutation.isPending}
-                  className="bg-primary hover:bg-primary/90 h-10 w-10 sm:h-11 sm:w-11 p-0"
-                >
-                  <Send className="w-3 h-3 sm:w-4 sm:h-4" />
-                </Button>
-              </div>
-
-              {/* Audio Recording Interface */}
-              <div className={`transition-all duration-300 ${inputAreaExpanded ? 'opacity-100' : 'opacity-90'}`}>
-                <AudioRecorder 
-                  onSendMessage={handleSendMessage}
-                  disabled={sendMessageMutation.isPending}
-                />
-              </div>
-            </div>
-          </Card>
-        </Panel>
-      </PanelGroup>
+        </div>
+      </Card>
     </div>
   );
 }

@@ -2,54 +2,84 @@ import { useState, useEffect } from "react";
 import ChatPanel from "@/components/chat-panel";
 import CanvasPanel from "@/components/canvas-panel";
 import { Button } from "@/components/ui/button";
-import { Palette, Settings, Expand, Minimize2 } from "lucide-react";
-import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
+import { Palette, Settings, Maximize2, Minimize2, SplitSquareHorizontal, SplitSquareVertical } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Home() {
   const [showCanvas, setShowCanvas] = useState(true);
   const [currentConversationId, setCurrentConversationId] = useState<number | null>(null);
+  const [layoutMode, setLayoutMode] = useState<'split' | 'chat-full' | 'canvas-full'>('split');
   const [showLayoutControls, setShowLayoutControls] = useState(false);
-  const [panelSizes, setPanelSizes] = useState({ chat: 60, canvas: 40 });
   const isMobile = useIsMobile();
 
-  // Auto-adjust panel sizes based on device
+  // Auto-adjust layout for mobile
   useEffect(() => {
     if (isMobile) {
-      setPanelSizes({ chat: 100, canvas: 0 });
       setShowCanvas(false);
+      setLayoutMode('chat-full');
     } else {
-      setPanelSizes({ chat: 60, canvas: 40 });
       setShowCanvas(true);
+      setLayoutMode('split');
     }
   }, [isMobile]);
 
-  const handlePanelResize = (sizes: number[]) => {
-    setPanelSizes({ chat: sizes[0], canvas: sizes[1] || 0 });
-  };
-
-  const toggleFullscreen = (panel: 'chat' | 'canvas') => {
-    if (panel === 'chat') {
-      if (panelSizes.chat >= 95) {
-        setPanelSizes({ chat: 60, canvas: 40 });
-        setShowCanvas(true);
-      } else {
-        setPanelSizes({ chat: 100, canvas: 0 });
-        setShowCanvas(false);
-      }
+  const handleLayoutChange = (mode: 'split' | 'chat-full' | 'canvas-full') => {
+    setLayoutMode(mode);
+    if (mode === 'canvas-full') {
+      setShowCanvas(true);
+    } else if (mode === 'chat-full') {
+      setShowCanvas(false);
     } else {
-      if (panelSizes.canvas >= 95) {
-        setPanelSizes({ chat: 60, canvas: 40 });
-      } else {
-        setPanelSizes({ chat: 5, canvas: 95 });
-        setShowCanvas(true);
-      }
+      setShowCanvas(true);
     }
   };
 
-  const resetLayout = () => {
-    setPanelSizes({ chat: 60, canvas: 40 });
-    setShowCanvas(true);
+  const getLayoutClasses = () => {
+    if (isMobile) {
+      return "flex flex-col h-full";
+    }
+    
+    switch (layoutMode) {
+      case 'chat-full':
+        return "grid grid-cols-1 h-full";
+      case 'canvas-full':
+        return "grid grid-cols-1 h-full";
+      case 'split':
+      default:
+        return "grid grid-cols-3 lg:grid-cols-5 h-full";
+    }
+  };
+
+  const getChatClasses = () => {
+    if (isMobile) {
+      return showCanvas ? "hidden" : "flex-1";
+    }
+    
+    switch (layoutMode) {
+      case 'chat-full':
+        return "col-span-1";
+      case 'canvas-full':
+        return "hidden";
+      case 'split':
+      default:
+        return "col-span-2 lg:col-span-3";
+    }
+  };
+
+  const getCanvasClasses = () => {
+    if (isMobile) {
+      return showCanvas ? "flex-1" : "hidden";
+    }
+    
+    switch (layoutMode) {
+      case 'chat-full':
+        return "hidden";
+      case 'canvas-full':
+        return "col-span-1";
+      case 'split':
+      default:
+        return "col-span-1 lg:col-span-2";
+    }
   };
 
   return (
@@ -60,140 +90,84 @@ export default function Home() {
           variant="ghost"
           size="sm"
           onClick={() => setShowLayoutControls(!showLayoutControls)}
-          className="h-8 w-8 p-0 bg-white/80 hover:bg-white/90 shadow-sm"
+          className="h-8 w-8 p-0 bg-white/80 hover:bg-white/90 shadow-sm rounded-md"
         >
           <Settings className="h-4 w-4" />
         </Button>
         
-        {showLayoutControls && (
-          <div className="flex items-center space-x-1 bg-white/90 backdrop-blur-sm rounded-md p-1 shadow-lg">
+        {showLayoutControls && !isMobile && (
+          <div className="flex items-center space-x-1 bg-white/95 backdrop-blur-sm rounded-md p-1 shadow-lg border">
             <Button
-              variant="ghost"
+              variant={layoutMode === 'split' ? "default" : "ghost"}
               size="sm"
-              onClick={() => toggleFullscreen('chat')}
+              onClick={() => handleLayoutChange('split')}
               className="h-7 px-2 text-xs"
-              title="Toggle Chat Fullscreen"
+              title="Split View"
             >
-              <Expand className="h-3 w-3 mr-1" />
+              <SplitSquareVertical className="h-3 w-3 mr-1" />
+              Split
+            </Button>
+            <Button
+              variant={layoutMode === 'chat-full' ? "default" : "ghost"}
+              size="sm"
+              onClick={() => handleLayoutChange('chat-full')}
+              className="h-7 px-2 text-xs"
+              title="Chat Only"
+            >
+              <Maximize2 className="h-3 w-3 mr-1" />
               Chat
             </Button>
             <Button
-              variant="ghost"
+              variant={layoutMode === 'canvas-full' ? "default" : "ghost"}
               size="sm"
-              onClick={() => toggleFullscreen('canvas')}
+              onClick={() => handleLayoutChange('canvas-full')}
               className="h-7 px-2 text-xs"
-              title="Toggle Canvas Fullscreen"
+              title="Canvas Only"
             >
-              <Expand className="h-3 w-3 mr-1" />
+              <Palette className="h-3 w-3 mr-1" />
               Canvas
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetLayout}
-              className="h-7 px-2 text-xs"
-              title="Reset Layout"
-            >
-              <Minimize2 className="h-3 w-3" />
             </Button>
           </div>
         )}
       </div>
 
-      {isMobile ? (
-        // Mobile Layout - Stack panels
-        <div className="h-full flex flex-col">
-          <div className={`flex-1 ${showCanvas ? 'hidden' : 'block'}`}>
-            <ChatPanel 
-              conversationId={currentConversationId}
-              onConversationChange={setCurrentConversationId}
-            />
-          </div>
-          
-          <div className={`flex-1 ${showCanvas ? 'block' : 'hidden'}`}>
+      <div className={getLayoutClasses()}>
+        {/* Chat Panel */}
+        <div className={getChatClasses()}>
+          <ChatPanel 
+            conversationId={currentConversationId}
+            onConversationChange={setCurrentConversationId}
+          />
+        </div>
+        
+        {/* Canvas Panel */}
+        {(showCanvas || layoutMode === 'canvas-full') && (
+          <div className={getCanvasClasses()}>
             <CanvasPanel conversationId={currentConversationId} />
           </div>
+        )}
+      </div>
 
-          {/* Mobile Panel Toggle */}
-          <div className="fixed bottom-4 right-4 z-50 flex flex-col space-y-2">
-            <Button
-              size="lg"
-              variant={showCanvas ? "secondary" : "default"}
-              className="w-12 h-12 rounded-full shadow-lg"
-              onClick={() => setShowCanvas(false)}
-            >
-              💬
-            </Button>
-            <Button
-              size="lg"
-              variant={showCanvas ? "default" : "secondary"}
-              className="w-12 h-12 rounded-full shadow-lg"
-              onClick={() => setShowCanvas(true)}
-            >
-              <Palette className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      ) : (
-        // Desktop Layout - Resizable panels
-        <PanelGroup 
-          direction="horizontal" 
-          onLayout={handlePanelResize}
-          className="h-full"
-        >
-          <Panel 
-            defaultSize={panelSizes.chat}
-            minSize={20}
-            maxSize={95}
-            className="relative"
+      {/* Mobile Toggle Buttons */}
+      {isMobile && (
+        <div className="fixed bottom-4 right-4 z-50 flex flex-col space-y-2">
+          <Button
+            size="lg"
+            variant={!showCanvas ? "default" : "secondary"}
+            className="w-12 h-12 rounded-full shadow-lg"
+            onClick={() => setShowCanvas(false)}
           >
-            <ChatPanel 
-              conversationId={currentConversationId}
-              onConversationChange={setCurrentConversationId}
-            />
-            
-            {/* Chat Panel Controls */}
-            <div className="absolute top-2 left-2 z-40">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => toggleFullscreen('chat')}
-                className="h-7 w-7 p-0 bg-white/80 hover:bg-white/90 shadow-sm"
-                title="Toggle Chat Fullscreen"
-              >
-                <Expand className="h-3 w-3" />
-              </Button>
-            </div>
-          </Panel>
-          
-          <PanelResizeHandle className="w-2 bg-border hover:bg-blue-200 transition-colors cursor-col-resize relative group">
-            <div className="absolute inset-y-0 left-1/2 w-0.5 bg-gray-300 group-hover:bg-blue-500 transition-colors" />
-          </PanelResizeHandle>
-          
-          {showCanvas && (
-            <Panel 
-              defaultSize={panelSizes.canvas}
-              minSize={20}
-              maxSize={80}
-              className="relative"
-            >
-              <CanvasPanel conversationId={currentConversationId} />
-              
-              {/* Canvas Panel Controls */}
-              <div className="absolute top-2 left-2 z-40">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => toggleFullscreen('canvas')}
-                  className="h-7 w-7 p-0 bg-white/80 hover:bg-white/90 shadow-sm"
-                  title="Toggle Canvas Fullscreen"
-                >
-                  <Expand className="h-3 w-3" />
-                </Button>
-              </div>
-            </Panel>
-          )}
-        </PanelGroup>
+            💬
+          </Button>
+          <Button
+            size="lg"
+            variant={showCanvas ? "default" : "secondary"}
+            className="w-12 h-12 rounded-full shadow-lg"
+            onClick={() => setShowCanvas(true)}
+          >
+            <Palette className="h-5 w-5" />
+          </Button>
+        </div>
       )}
     </div>
   );

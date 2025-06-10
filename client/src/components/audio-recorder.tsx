@@ -338,6 +338,10 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   useEffect(() => {
     if (transcription?.segments && transcription.segments.length > 0) {
       setCurrentSegmentIndex(0);
+      // Auto-focus the scrollable area for keyboard navigation
+      setTimeout(() => {
+        scrollableAreaRef.current?.focus();
+      }, 100);
     }
   }, [transcription?.segments?.length]);
 
@@ -742,6 +746,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
               {/* Scrollable content area with improved navigation */}
               <div 
+                ref={scrollableAreaRef}
                 className="flex-1 min-h-0 overflow-y-scroll space-y-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset rounded-md p-1"
                 tabIndex={0}
                 onClick={(e) => {
@@ -773,7 +778,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                 }}
               >
                 {/* Text-to-Speech Player - Always visible when segments exist */}
-                {transcription.segments && transcription.segments.length > 0 && (
+                {transcription?.segments && transcription.segments.length > 0 && (
                   <div className="flex-shrink-0 scroll-mt-4" id="text-to-speech-player">
                     <TextToSpeechPlayer
                       segments={transcription.segments}

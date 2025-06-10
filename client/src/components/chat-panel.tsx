@@ -6,7 +6,7 @@ import AudioRecorder from "./audio-recorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X, ChevronLeft, ChevronRight, GripHorizontal, Plus, Minus } from "lucide-react";
+import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X, ChevronLeft, ChevronRight, GripHorizontal, Plus, Minus, MessageSquare, MessageSquareOff, Mic, MicOff } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Message, AudioSegment } from "@shared/schema";
 
@@ -27,8 +27,11 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
   const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
   const [showTextInput, setShowTextInput] = useState(false);
+  const [showMessages, setShowMessages] = useState(true);
+  const [messagesAreaHeight, setMessagesAreaHeight] = useState(55); // percentage
   const [inputAreaHeight, setInputAreaHeight] = useState(45); // percentage
-  const [isDragging, setIsDragging] = useState(false);
+  const [isDraggingMessages, setIsDraggingMessages] = useState(false);
+  const [isDraggingInput, setIsDraggingInput] = useState(false);
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
 
@@ -126,30 +129,70 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
     }
   };
 
-  const handleResizeStart = (e: React.MouseEvent) => {
+  // Resize functionality for messages area
+  const handleMessagesResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
-    setIsDragging(true);
+    setIsDraggingMessages(true);
+    
+    const startY = e.clientY;
+    const startHeight = messagesAreaHeight;
     
     const handleMouseMove = (e: MouseEvent) => {
-      const windowHeight = window.innerHeight;
-      const mouseY = e.clientY;
-      const newHeight = Math.max(20, Math.min(80, ((windowHeight - mouseY) / windowHeight) * 100));
-      setInputAreaHeight(newHeight);
+      const deltaY = e.clientY - startY;
+      const containerHeight = window.innerHeight;
+      const deltaPercent = (deltaY / containerHeight) * 100;
+      const newHeight = Math.max(20, Math.min(80, startHeight + deltaPercent));
+      setMessagesAreaHeight(newHeight);
+      setInputAreaHeight(100 - newHeight);
     };
-
+    
     const handleMouseUp = () => {
-      setIsDragging(false);
+      setIsDraggingMessages(false);
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-
+    
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   };
 
-  const adjustHeight = (delta: number) => {
+  // Resize functionality for input area
+  const handleInputResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDraggingInput(true);
+    
+    const startY = e.clientY;
+    const startHeight = inputAreaHeight;
+    
+    const handleMouseMove = (e: MouseEvent) => {
+      const deltaY = e.clientY - startY;
+      const containerHeight = window.innerHeight;
+      const deltaPercent = (deltaY / containerHeight) * 100;
+      const newHeight = Math.max(20, Math.min(80, startHeight - deltaPercent));
+      setInputAreaHeight(newHeight);
+      setMessagesAreaHeight(100 - newHeight);
+    };
+    
+    const handleMouseUp = () => {
+      setIsDraggingInput(false);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+    
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  };
+
+  const adjustMessagesHeight = (delta: number) => {
+    const newHeight = Math.max(20, Math.min(80, messagesAreaHeight + delta));
+    setMessagesAreaHeight(newHeight);
+    setInputAreaHeight(100 - newHeight);
+  };
+
+  const adjustInputHeight = (delta: number) => {
     const newHeight = Math.max(20, Math.min(80, inputAreaHeight + delta));
     setInputAreaHeight(newHeight);
+    setMessagesAreaHeight(100 - newHeight);
   };
 
   return (
@@ -184,22 +227,11 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button 
               variant="ghost" 
               size="sm"
-              onClick={cycleMessagesHeight}
+              onClick={() => setShowMessages(!showMessages)}
               className="h-7 w-7 sm:h-8 sm:w-8 p-0"
-              title={`Messages: ${messagesHeight}`}
+              title={showMessages ? "Hide messages" : "Show messages"}
             >
-              {messagesHeight === 'expanded' ? <Maximize2 className="w-3 h-3 sm:w-4 sm:h-4" /> : 
-               messagesHeight === 'compact' ? <Minimize2 className="w-3 h-3 sm:w-4 sm:h-4" /> :
-               <ChevronUp className="w-3 h-3 sm:w-4 sm:h-4" />}
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={toggleInputArea}
-              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
-              title={inputAreaExpanded ? "Collapse input area" : "Expand input area"}
-            >
-              {inputAreaExpanded ? <ChevronDown className="w-3 h-3 sm:w-4 sm:h-4" /> : <ChevronUp className="w-3 h-3 sm:w-4 sm:h-4" />}
+              {showMessages ? <Eye className="w-3 h-3 sm:w-4 sm:h-4" /> : <EyeOff className="w-3 h-3 sm:w-4 sm:h-4" />}
             </Button>
             <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
               <Settings className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -211,17 +243,53 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
         </div>
       </Card>
 
-      {/* Messages */}
-      <div 
-        className="overflow-y-auto transition-all duration-300"
-        style={getMessagesContainerStyle()}
-      >
-        <ConversationThread 
-          messages={messages} 
-          isLoading={isLoading}
-          conversationId={conversationId}
-        />
-      </div>
+      {/* Messages Area */}
+      {showMessages && (
+        <div 
+          className="overflow-y-auto transition-all duration-300 relative"
+          style={{ height: `${messagesAreaHeight}%` }}
+        >
+          {/* Messages Resize Handle */}
+          <div 
+            className={`absolute bottom-0 left-0 right-0 h-2 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group z-10 ${
+              isDraggingMessages ? 'bg-primary/30' : ''
+            }`}
+            onMouseDown={handleMessagesResizeStart}
+            title="Drag to resize messages area"
+          >
+            <GripHorizontal className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </div>
+
+          {/* Messages Size Controls */}
+          <div className="absolute bottom-1 right-2 flex items-center space-x-1 z-20">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => adjustMessagesHeight(-5)}
+              className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
+              title="Decrease messages height"
+            >
+              <Minus className="w-2 h-2" />
+            </Button>
+            <span className="text-xs text-muted-foreground px-1">{Math.round(messagesAreaHeight)}%</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => adjustMessagesHeight(5)}
+              className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
+              title="Increase messages height"
+            >
+              <Plus className="w-2 h-2" />
+            </Button>
+          </div>
+
+          <ConversationThread 
+            messages={messages} 
+            isLoading={isLoading}
+            conversationId={conversationId}
+          />
+        </div>
+      )}
 
       {/* Input Area */}
       <Card 
@@ -231,9 +299,9 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
         {/* Resize Handle */}
         <div 
           className={`absolute top-0 left-0 right-0 h-2 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group ${
-            isDragging ? 'bg-primary/30' : ''
+            isDraggingInput ? 'bg-primary/30' : ''
           }`}
-          onMouseDown={handleResizeStart}
+          onMouseDown={handleInputResizeStart}
           title="Drag to resize input area"
         >
           <GripHorizontal className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -244,7 +312,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => adjustHeight(-5)}
+            onClick={() => adjustInputHeight(-5)}
             className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
             title="Decrease height"
           >
@@ -254,7 +322,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => adjustHeight(5)}
+            onClick={() => adjustInputHeight(5)}
             className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
             title="Increase height"
           >

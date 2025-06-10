@@ -6,7 +6,7 @@ import AudioRecorder from "./audio-recorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff } from "lucide-react";
+import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Message, AudioSegment } from "@shared/schema";
 
@@ -26,6 +26,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   const [textInput, setTextInput] = useState("");
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
   const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
+  const [showTextInput, setShowTextInput] = useState(true);
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
 
@@ -157,6 +158,15 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button 
               variant="ghost" 
               size="sm"
+              onClick={() => setShowTextInput(!showTextInput)}
+              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
+              title={showTextInput ? "Hide text input" : "Show text input"}
+            >
+              {showTextInput ? <X className="w-3 h-3 sm:w-4 sm:h-4" /> : <Type className="w-3 h-3 sm:w-4 sm:h-4" />}
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm"
               onClick={cycleMessagesHeight}
               className="h-7 w-7 sm:h-8 sm:w-8 p-0"
               title={`Messages: ${messagesHeight}`}
@@ -203,25 +213,27 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
       >
         <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col">
           {/* Text Input */}
-          <div className="flex items-end space-x-2 sm:space-x-3 mb-3 sm:mb-4 shrink-0">
-            <div className="flex-1">
-              <Textarea
-                placeholder="Type a message or use voice recording below..."
-                value={textInput}
-                onChange={(e) => setTextInput(e.target.value)}
-                onKeyDown={handleKeyPress}
-                className="min-h-[40px] sm:min-h-[44px] max-h-24 sm:max-h-32 resize-none bg-muted/50 text-sm sm:text-base"
-                rows={1}
-              />
+          {showTextInput && (
+            <div className="flex items-end space-x-2 sm:space-x-3 mb-3 sm:mb-4 shrink-0 transition-all duration-300">
+              <div className="flex-1">
+                <Textarea
+                  placeholder="Type a message or use voice recording below..."
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  onKeyDown={handleKeyPress}
+                  className="min-h-[40px] sm:min-h-[44px] max-h-24 sm:max-h-32 resize-none bg-muted/50 text-sm sm:text-base"
+                  rows={1}
+                />
+              </div>
+              <Button 
+                onClick={handleTextSubmit}
+                disabled={!textInput.trim() || sendMessageMutation.isPending}
+                className="bg-primary hover:bg-primary/90 h-10 w-10 sm:h-11 sm:w-11 p-0"
+              >
+                <Send className="w-3 h-3 sm:w-4 sm:h-4" />
+              </Button>
             </div>
-            <Button 
-              onClick={handleTextSubmit}
-              disabled={!textInput.trim() || sendMessageMutation.isPending}
-              className="bg-primary hover:bg-primary/90 h-10 w-10 sm:h-11 sm:w-11 p-0"
-            >
-              <Send className="w-3 h-3 sm:w-4 sm:h-4" />
-            </Button>
-          </div>
+          )}
 
           {/* Audio Recording Interface */}
           <div className="flex-1 min-h-0">

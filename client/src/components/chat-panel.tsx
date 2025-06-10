@@ -3,11 +3,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import ConversationThread from "./conversation-thread";
 import AudioRecorder from "./audio-recorder";
+import UserProfile from "./auth/user-profile";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X, ChevronLeft, ChevronRight, GripHorizontal, Plus, Minus } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useAuth } from "@/hooks/use-auth";
 import type { Message, AudioSegment } from "@shared/schema";
 
 interface ChatPanelProps {
@@ -189,6 +191,8 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button variant="ghost" size="sm" className="h-7 w-7 sm:h-8 sm:w-8 p-0">
               <MoreVertical className="w-3 h-3 sm:w-4 sm:h-4" />
             </Button>
+            
+            <UserProfile />
           </div>
         </div>
       </Card>

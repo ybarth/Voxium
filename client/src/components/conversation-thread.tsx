@@ -41,28 +41,7 @@ export default function ConversationThread({
   }
 
   if (!conversationId) {
-    return (
-      <div className="h-full flex items-center justify-center p-4">
-        <div className="text-center max-w-sm">
-          <Bot className="w-10 h-10 text-primary mx-auto mb-3" />
-          <h2 className="text-lg font-semibold mb-2">Welcome to Voxium</h2>
-          <p className="text-muted-foreground mb-4 text-sm">
-            I'm your multimodal AI assistant. You can talk to me using voice recording, 
-            type messages, or create content together in the canvas.
-          </p>
-          <div className="flex items-center justify-center space-x-3 text-xs text-muted-foreground">
-            <div className="flex items-center space-x-1">
-              <Mic className="w-3 h-3" />
-              <span>Voice input</span>
-            </div>
-            <div className="flex items-center space-x-1">
-              <Palette className="w-3 h-3" />
-              <span>Canvas creation</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   return (

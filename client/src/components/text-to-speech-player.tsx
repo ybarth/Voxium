@@ -40,6 +40,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   const [showSettings, setShowSettings] = useState(false);
   const [enhancedEngine, setEnhancedEngine] = useState<EnhancedSpeechEngine | null>(null);
   const [speedPresets] = useState<SpeedPreset[]>([]);
+  const [showWPM, setShowWPM] = useState(false);
 
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>({
     voiceId: '',
@@ -185,6 +186,32 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     setVoiceSettings(prev => ({ ...prev, volume: value[0] }));
   };
 
+  // WPM conversion utilities (assuming base reading speed of 150 WPM)
+  const BASE_WPM = 150;
+  const speedToWPM = (speed: number) => Math.round(speed * BASE_WPM);
+  const wpmToSpeed = (wpm: number) => wpm / BASE_WPM;
+  
+  const formatSpeedDisplay = (speed: number) => {
+    if (showWPM) {
+      return `${speedToWPM(speed)} WPM`;
+    }
+    return `${speed.toFixed(1)}x`;
+  };
+
+  const getSpeedLabel = (speed: number) => {
+    if (showWPM) {
+      const wpm = speedToWPM(speed);
+      if (wpm >= 900) return 'ULTRA';
+      if (wpm >= 600) return 'FAST';
+      if (wpm >= 300) return 'QUICK';
+      return 'NORMAL';
+    }
+    return speed >= 6.0 ? 'MAX' : 
+           speed >= 4.0 ? 'ULTRA' : 
+           speed >= 3.0 ? 'FAST' : 
+           speed >= 2.0 ? 'QUICK' : 'NORMAL';
+  };
+
   // Keyboard shortcuts for speed control
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -301,16 +328,24 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
             {/* Enhanced Speed Control */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs text-gray-600">
-                  Speed: {voiceSettings.rate.toFixed(1)}x
-                </label>
+                <div className="flex items-center space-x-2">
+                  <label className="text-xs text-gray-600">
+                    Speed: {formatSpeedDisplay(voiceSettings.rate)}
+                  </label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowWPM(!showWPM)}
+                    className="text-xs px-2 py-1 h-5 text-blue-600 hover:text-blue-700"
+                    title={`Switch to ${showWPM ? 'multiplier' : 'WPM'} view`}
+                  >
+                    {showWPM ? 'x' : 'WPM'}
+                  </Button>
+                </div>
                 <div className="flex items-center space-x-1">
                   <Zap className="w-3 h-3 text-amber-500" />
                   <span className="text-xs text-amber-600 font-medium">
-                    {voiceSettings.rate >= 6.0 ? 'MAX' : 
-                     voiceSettings.rate >= 4.0 ? 'ULTRA' : 
-                     voiceSettings.rate >= 3.0 ? 'FAST' : 
-                     voiceSettings.rate >= 2.0 ? 'QUICK' : 'NORMAL'}
+                    {getSpeedLabel(voiceSettings.rate)}
                   </span>
                 </div>
               </div>
@@ -334,9 +369,9 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                     size="sm"
                     className="text-xs p-1 h-6"
                     onClick={() => setVoiceSettings(prev => ({ ...prev, rate: preset.value }))}
-                    title={preset.description}
+                    title={`${preset.description} (${showWPM ? speedToWPM(preset.value) + ' WPM' : preset.value + 'x'})`}
                   >
-                    {preset.value}x
+                    {showWPM ? speedToWPM(preset.value) : `${preset.value}x`}
                   </Button>
                 ))}
               </div>
@@ -346,10 +381,25 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                 <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-700">
                   <div className="flex items-center space-x-1">
                     <Zap className="w-3 h-3" />
-                    <span className="font-medium">Ultra-High Speed</span>
+                    <span className="font-medium">
+                      Ultra-High Speed {showWPM ? `(${speedToWPM(voiceSettings.rate)} WPM)` : `(${voiceSettings.rate.toFixed(1)}x)`}
+                    </span>
                   </div>
                   <div className="mt-1">
                     Requires advanced processing. Best for experienced speed readers.
+                  </div>
+                </div>
+              )}
+              
+              {/* WPM Reference Guide */}
+              {showWPM && (
+                <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded text-xs text-blue-700">
+                  <div className="font-medium mb-1">WPM Reference</div>
+                  <div className="space-y-1">
+                    <div>150 WPM: Average reading speed</div>
+                    <div>300 WPM: Fast reader</div>
+                    <div>600 WPM: Speed reader</div>
+                    <div>900 WPM: Expert level</div>
                   </div>
                 </div>
               )}
@@ -395,6 +445,11 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                 <div>Ctrl+↓: Speed Down</div>
                 <div>Alt+1-6: Quick Speed</div>
                 <div>←/→: Navigate</div>
+              </div>
+              <div className="mt-2 pt-2 border-t border-gray-300">
+                <div className="text-gray-500">
+                  Click "{showWPM ? 'x' : 'WPM'}" button to toggle between {showWPM ? 'multiplier' : 'WPM'} and {showWPM ? 'WPM' : 'multiplier'} display
+                </div>
               </div>
             </div>
           </div>

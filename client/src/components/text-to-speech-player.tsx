@@ -681,14 +681,14 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       </div>
 
       {/* Audio Segments with Current Segment Highlight */}
-      <Card className="p-3 bg-white border border-gray-200">
+      <Card className="flex-1 p-3 bg-white border border-gray-200 flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <div className="text-xs text-gray-600">Audio Segments:</div>
           <div className="text-xs text-gray-500">
             Currently reading: Segment {currentSegmentIndex + 1}
           </div>
         </div>
-        <div className="max-h-40 overflow-y-auto space-y-1">
+        <div className="flex-1 overflow-y-auto space-y-1">
           {segments.map((segment, index) => (
             <div
               key={`tts-segment-${segment.id}-${index}`}

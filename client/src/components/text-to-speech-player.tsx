@@ -100,9 +100,9 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     segmentRefs.current = segmentRefs.current.slice(0, segments.length);
   }, [segments.length]);
 
-  // Auto-scroll to current segment during playback
+  // Auto-scroll to current segment whenever it changes
   useEffect(() => {
-    if (isPlaying && segmentRefs.current[currentSegmentIndex]) {
+    if (segmentRefs.current[currentSegmentIndex]) {
       const currentSegmentElement = segmentRefs.current[currentSegmentIndex];
       if (currentSegmentElement) {
         currentSegmentElement.scrollIntoView({
@@ -112,7 +112,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
         });
       }
     }
-  }, [currentSegmentIndex, isPlaying]);
+  }, [currentSegmentIndex]);
 
   const speakSegment = useCallback(async (segmentIndex: number) => {
     if (!enhancedEngine || !segments[segmentIndex]) return;
@@ -174,6 +174,15 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     const prevIndex = Math.max(0, currentSegmentIndex - 1);
     setCurrentSegmentIndex(prevIndex);
     onCurrentSegmentChange?.(prevIndex);
+    
+    // Auto-scroll to the segment
+    setTimeout(() => {
+      segmentRefs.current[prevIndex]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 50);
+    
     if (isPlaying) {
       speakSegment(prevIndex);
     }
@@ -183,6 +192,15 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
     const nextIndex = Math.min(segments.length - 1, currentSegmentIndex + 1);
     setCurrentSegmentIndex(nextIndex);
     onCurrentSegmentChange?.(nextIndex);
+    
+    // Auto-scroll to the segment
+    setTimeout(() => {
+      segmentRefs.current[nextIndex]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 50);
+    
     if (isPlaying) {
       speakSegment(nextIndex);
     }
@@ -191,6 +209,15 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   const handleSegmentClick = (index: number) => {
     setCurrentSegmentIndex(index);
     onCurrentSegmentChange?.(index);
+    
+    // Auto-scroll to the segment
+    setTimeout(() => {
+      segmentRefs.current[index]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+    }, 50);
+    
     if (isPlaying) {
       speakSegment(index);
     }

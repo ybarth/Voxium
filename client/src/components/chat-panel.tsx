@@ -27,7 +27,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
   const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
   const [showTextInput, setShowTextInput] = useState(true);
-  const [inputAreaHeight, setInputAreaHeight] = useState(300); // pixels
+  const [inputAreaHeight, setInputAreaHeight] = useState("45vh");
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
 
@@ -59,23 +59,11 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   };
 
   const getInputContainerStyle = () => {
-    console.log('getInputContainerStyle called:', { conversationId, isMobile, inputAreaHeight });
-    
-    // If no conversation, expand input area to use available space
-    if (!conversationId) {
-      console.log('Using full height for no conversation');
-      return { height: 'calc(100vh - 120px)' };
-    }
-    
-    if (isMobile) {
-      console.log('Using mobile height');
-      if (inputAreaExpanded) return { height: '60vh' };
-      return { height: '40vh' };
-    }
-    
-    // Use custom height in pixels
-    console.log('Using custom height:', `${inputAreaHeight}px`);
-    return { height: `${inputAreaHeight}px`, minHeight: '200px', maxHeight: '80vh' };
+    return { 
+      height: inputAreaHeight,
+      minHeight: '200px',
+      maxHeight: '80vh'
+    };
   };
 
   // Fetch messages for current conversation
@@ -130,15 +118,20 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
     }
   };
 
-  const adjustHeight = (delta: number) => {
-    const newHeight = Math.max(200, Math.min(800, inputAreaHeight + delta));
-    console.log('Adjusting height from', inputAreaHeight, 'to', newHeight);
-    setInputAreaHeight(newHeight);
+  const adjustHeight = (direction: 'increase' | 'decrease') => {
+    const currentValue = parseFloat(inputAreaHeight.replace('vh', ''));
+    const delta = direction === 'increase' ? 5 : -5;
+    const newValue = Math.max(20, Math.min(80, currentValue + delta));
+    setInputAreaHeight(`${newValue}vh`);
   };
 
-  const setPresetHeight = (height: number) => {
-    console.log('Setting preset height to', height);
-    setInputAreaHeight(height);
+  const setPresetHeight = (size: 'small' | 'medium' | 'large') => {
+    const heights = {
+      small: '25vh',
+      medium: '45vh',
+      large: '65vh'
+    };
+    setInputAreaHeight(heights[size]);
   };
 
   return (
@@ -223,7 +216,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => adjustHeight(-50)}
+              onClick={() => adjustHeight('decrease')}
               className="h-6 w-6 p-0"
               title="Decrease height"
             >
@@ -232,7 +225,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => adjustHeight(50)}
+              onClick={() => adjustHeight('increase')}
               className="h-6 w-6 p-0"
               title="Increase height"
             >
@@ -244,7 +237,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setPresetHeight(250)}
+              onClick={() => setPresetHeight('small')}
               className="h-6 px-2 text-xs"
               title="Small size"
             >
@@ -253,7 +246,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setPresetHeight(350)}
+              onClick={() => setPresetHeight('medium')}
               className="h-6 px-2 text-xs"
               title="Medium size"
             >
@@ -262,7 +255,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setPresetHeight(500)}
+              onClick={() => setPresetHeight('large')}
               className="h-6 px-2 text-xs"
               title="Large size"
             >

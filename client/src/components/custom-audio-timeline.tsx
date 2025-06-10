@@ -265,46 +265,10 @@ export default function CustomAudioTimeline({
                 onDrop={(e) => handleSegmentDrop(index, e)}
               />
               
-              {/* Audio Segment */}
-              <Card
-                className={cn(
-                  "p-4 cursor-move transition-all duration-200 hover:shadow-md",
-                  draggedSegment === index && "opacity-50 rotate-1",
-                  dragOverPosition === index && "ring-2 ring-blue-300",
-                  currentPlayPosition === index && isPlaying && "ring-2 ring-green-400 bg-green-50"
-                )}
-                draggable
-                onDragStart={(e) => handleSegmentDragStart(index, e)}
-                onDragOver={(e) => handleSegmentDragOver(index, e)}
-                onDrop={(e) => handleSegmentDrop(index, e)}
-                onClick={() => handleSegmentClick(index)}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    handleSegmentClick(index);
-                  }
-                }}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2 mb-2">
-                      <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                        Segment {index + 1}
-                      </span>
-                      <span className="text-xs text-gray-400">
-                        {segment.confidence ? `${Math.round(segment.confidence * 100)}% confidence` : ''}
-                      </span>
-
-                    </div>
-                    
-                    <p className="text-sm text-gray-800 leading-relaxed">
-                      {formatSegmentText(segment.text)}
-                    </p>
-                  </div>
-                  
-
-                </div>
-              </Card>
+              {/* Simple segment text display */}
+              <div className="py-2 text-sm text-gray-800">
+                {formatSegmentText(segment.text)}
+              </div>
             </div>
           ))}
           

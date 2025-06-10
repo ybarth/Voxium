@@ -105,7 +105,7 @@ export default function Home() {
       case 'canvas-full':
         return "hidden";
       case 'vertical':
-        return "flex-1 h-1/2 min-h-0";
+        return "flex-1 min-h-0 overflow-hidden";
       case 'split':
       default:
         return "col-span-2 lg:col-span-3";
@@ -123,7 +123,7 @@ export default function Home() {
       case 'canvas-full':
         return "col-span-1";
       case 'vertical':
-        return "flex-1 h-1/2 min-h-0";
+        return "flex-1 min-h-0 overflow-hidden";
       case 'split':
       default:
         return "col-span-1 lg:col-span-2";
@@ -156,6 +156,16 @@ export default function Home() {
               Split
             </Button>
             <Button
+              variant={layoutMode === 'vertical' ? "default" : "ghost"}
+              size="sm"
+              onClick={() => handleLayoutChange('vertical')}
+              className="h-7 px-2 text-xs"
+              title="Vertical Stack (Ctrl+4)"
+            >
+              <SplitSquareHorizontal className="h-3 w-3 mr-1" />
+              Vertical
+            </Button>
+            <Button
               variant={layoutMode === 'chat-full' ? "default" : "ghost"}
               size="sm"
               onClick={() => handleLayoutChange('chat-full')}
@@ -186,13 +196,18 @@ export default function Home() {
             conversationId={currentConversationId}
             onConversationChange={setCurrentConversationId}
             onToggleCanvas={() => handleLayoutChange(layoutMode === 'chat-full' ? 'split' : 'canvas-full')}
-            canvasVisible={showCanvas || layoutMode === 'canvas-full'}
+            canvasVisible={showCanvas || layoutMode === 'canvas-full' || layoutMode === 'vertical'}
             layoutMode={layoutMode}
           />
         </div>
         
+        {/* Vertical Layout Separator */}
+        {layoutMode === 'vertical' && (
+          <div className="border-t border-border bg-muted/30 h-1 flex-shrink-0"></div>
+        )}
+        
         {/* Canvas Panel */}
-        {(showCanvas || layoutMode === 'canvas-full') && (
+        {(showCanvas || layoutMode === 'canvas-full' || layoutMode === 'vertical') && (
           <div className={getCanvasClasses()}>
             <CanvasPanel 
               conversationId={currentConversationId}

@@ -608,22 +608,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
         </Card>
       )}
 
-      {/* Current Segment Display */}
-      <Card className="mb-4 p-3 bg-white border border-gray-200">
-        <div className="text-xs text-gray-500 mb-1">Currently reading:</div>
-        <p className="text-sm text-gray-900 leading-relaxed">
-          {currentSegment?.text || "No segment selected"}
-        </p>
-        <div className="flex items-center mt-2 space-x-2">
-          <Badge 
-            variant={currentSegment?.confidence >= 90 ? "default" : 
-                    currentSegment?.confidence >= 75 ? "secondary" : "destructive"}
-            className="text-xs"
-          >
-            {currentSegment?.confidence}% confidence
-          </Badge>
-        </div>
-      </Card>
+
 
       {/* Playback Controls */}
       <div className="flex items-center justify-center space-x-4 mb-4">
@@ -695,27 +680,44 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
         </Button>
       </div>
 
-      {/* Segment Navigation */}
-      <div className="space-y-2">
-        <div className="text-xs text-gray-600 mb-2">Audio Segments:</div>
+      {/* Audio Segments with Current Segment Highlight */}
+      <Card className="p-3 bg-white border border-gray-200">
+        <div className="flex items-center justify-between mb-3">
+          <div className="text-xs text-gray-600">Audio Segments:</div>
+          <div className="text-xs text-gray-500">
+            Currently reading: Segment {currentSegmentIndex + 1}
+          </div>
+        </div>
         <div className="max-h-40 overflow-y-auto space-y-1">
           {segments.map((segment, index) => (
             <div
               key={`tts-segment-${segment.id}-${index}`}
-              className={`p-2 rounded-lg border transition-all ${
+              className={`p-3 rounded-lg border transition-all ${
                 index === currentSegmentIndex
-                  ? 'bg-blue-100 border-blue-300 shadow-sm'
+                  ? 'bg-blue-100 border-blue-300 shadow-sm ring-1 ring-blue-200'
                   : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
+              {/* Current segment gets special treatment */}
+              {index === currentSegmentIndex && (
+                <div className="text-xs text-blue-600 font-medium mb-2 flex items-center gap-1">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                  Currently Reading
+                </div>
+              )}
+              
+              <div className="flex items-start justify-between gap-2">
                 <span 
-                  className="text-sm text-gray-900 flex-1 cursor-pointer"
+                  className={`text-sm flex-1 cursor-pointer leading-relaxed ${
+                    index === currentSegmentIndex 
+                      ? 'text-gray-900 font-medium' 
+                      : 'text-gray-700'
+                  }`}
                   onClick={() => handleSegmentClick(index)}
                 >
                   {segment.text}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 flex-shrink-0">
                   <Badge 
                     variant={segment.confidence >= 90 ? "default" : 
                             segment.confidence >= 75 ? "secondary" : "destructive"}
@@ -755,7 +757,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </Card>
   );
 }

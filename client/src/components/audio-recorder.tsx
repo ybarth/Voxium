@@ -713,23 +713,51 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       {/* View Section - Full height */}
       {showViewSection && transcription && (
         <div className="flex-1 flex flex-col min-h-0">
-          <Card className="flex-1 flex flex-col p-4 min-h-0">
+          <Card className="flex-1 flex flex-col p-4 min-h-0 focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-all">
             <div className="flex flex-col h-full min-h-0">
-              {/* View Switcher - Fixed at top */}
+              {/* View Switcher - Fixed at top with keyboard navigation */}
               <div className="flex-shrink-0 mb-4">
-                <ViewSwitcher
-                  currentView={currentView}
-                  onViewChange={handleViewChange}
-                  hasAudio={!!audioBlob}
-                  isRecording={isRecording}
-                />
+                <div className="flex items-center justify-between">
+                  <ViewSwitcher
+                    currentView={currentView}
+                    onViewChange={handleViewChange}
+                    hasAudio={!!audioBlob}
+                    isRecording={isRecording}
+                  />
+                  <div className="text-xs text-muted-foreground">
+                    Use ↑↓ to navigate, Enter to select
+                  </div>
+                </div>
               </div>
 
-              {/* Scrollable content area */}
-              <div className="flex-1 min-h-0 overflow-y-scroll space-y-4">
+              {/* Scrollable content area with improved navigation */}
+              <div 
+                className="flex-1 min-h-0 overflow-y-scroll space-y-4 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset rounded-md"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    const direction = e.key === 'ArrowUp' ? -1 : 1;
+                    const newIndex = Math.max(0, Math.min(
+                      (transcription?.segments?.length || 1) - 1,
+                      currentSegmentIndex + direction
+                    ));
+                    setCurrentSegmentIndex(newIndex);
+                    handleTextToSpeechSegmentChange(newIndex);
+                  }
+                  if (e.key === 'Enter' && transcription?.segments) {
+                    e.preventDefault();
+                    handlePlaySegmentBack(currentSegmentIndex);
+                  }
+                  if (e.key === ' ') {
+                    e.preventDefault();
+                    // Toggle text-to-speech playback
+                  }
+                }}
+              >
                 {/* Text-to-Speech Player - Always visible when segments exist */}
                 {transcription.segments && transcription.segments.length > 0 && (
-                  <div className="flex-shrink-0">
+                  <div className="flex-shrink-0 scroll-mt-4" id="text-to-speech-player">
                     <TextToSpeechPlayer
                       segments={transcription.segments}
                       isVisible={true}
@@ -742,8 +770,49 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   </div>
                 )}
 
+                {/* Navigation quick actions */}
+                {transcription.segments && transcription.segments.length > 1 && (
+                  <div className="flex-shrink-0 sticky top-0 z-10 bg-white/95 backdrop-blur-sm border rounded-lg p-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => {
+                            const newIndex = Math.max(0, currentSegmentIndex - 1);
+                            setCurrentSegmentIndex(newIndex);
+                            handleTextToSpeechSegmentChange(newIndex);
+                          }}
+                          disabled={currentSegmentIndex === 0}
+                          className="px-2 py-1 bg-blue-500 text-white rounded disabled:bg-gray-300 hover:bg-blue-600 transition-colors"
+                        >
+                          ← Prev
+                        </button>
+                        <span className="text-muted-foreground">
+                          {currentSegmentIndex + 1} of {transcription.segments.length}
+                        </span>
+                        <button
+                          onClick={() => {
+                            const newIndex = Math.min(transcription.segments.length - 1, currentSegmentIndex + 1);
+                            setCurrentSegmentIndex(newIndex);
+                            handleTextToSpeechSegmentChange(newIndex);
+                          }}
+                          disabled={currentSegmentIndex === transcription.segments.length - 1}
+                          className="px-2 py-1 bg-blue-500 text-white rounded disabled:bg-gray-300 hover:bg-blue-600 transition-colors"
+                        >
+                          Next →
+                        </button>
+                      </div>
+                      <button
+                        onClick={() => handlePlaySegmentBack(currentSegmentIndex)}
+                        className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition-colors"
+                      >
+                        Play Current
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Content based on current view */}
-                <div className="flex-shrink-0">
+                <div className="flex-shrink-0 scroll-mt-4" id="timeline-content">
                   {currentView === 'chunks' ? (
                     transcription.segments && transcription.segments.length > 0 ? (
                       <CustomAudioTimeline

@@ -160,10 +160,10 @@ export default function Home() {
               size="sm"
               onClick={() => handleLayoutChange('vertical')}
               className="h-7 px-2 text-xs"
-              title="Vertical Stack (Ctrl+4)"
+              title="Vertical Split (Ctrl+4)"
             >
               <SplitSquareHorizontal className="h-3 w-3 mr-1" />
-              Vertical
+              Vertical Split
             </Button>
             <Button
               variant={layoutMode === 'chat-full' ? "default" : "ghost"}

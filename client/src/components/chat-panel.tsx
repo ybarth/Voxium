@@ -6,7 +6,7 @@ import AudioRecorder from "./audio-recorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X } from "lucide-react";
+import { Bot, Settings, MoreVertical, Send, ChevronUp, ChevronDown, Maximize2, Minimize2, Palette, Eye, EyeOff, Type, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Message, AudioSegment } from "@shared/schema";
 
@@ -155,15 +155,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
                 {canvasVisible ? <EyeOff className="w-3 h-3 sm:w-4 sm:h-4" /> : <Palette className="w-3 h-3 sm:w-4 sm:h-4" />}
               </Button>
             )}
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => setShowTextInput(!showTextInput)}
-              className="h-7 w-7 sm:h-8 sm:w-8 p-0"
-              title={showTextInput ? "Hide text input" : "Show text input"}
-            >
-              {showTextInput ? <X className="w-3 h-3 sm:w-4 sm:h-4" /> : <Type className="w-3 h-3 sm:w-4 sm:h-4" />}
-            </Button>
+
             <Button 
               variant="ghost" 
               size="sm"
@@ -212,6 +204,22 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
         style={getInputContainerStyle()}
       >
         <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col">
+          {/* Text Input Toggle Button */}
+          <div className="flex items-center mb-2">
+            <Button 
+              variant="ghost" 
+              size="sm"
+              onClick={() => setShowTextInput(!showTextInput)}
+              className="h-6 w-6 p-0 mr-2"
+              title={showTextInput ? "Hide text input" : "Show text input"}
+            >
+              {showTextInput ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {showTextInput ? "Hide text input" : "Show text input"}
+            </span>
+          </div>
+
           {/* Text Input */}
           {showTextInput && (
             <div className="flex items-end space-x-2 sm:space-x-3 mb-3 sm:mb-4 shrink-0 transition-all duration-300">

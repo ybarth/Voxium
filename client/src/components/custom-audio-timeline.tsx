@@ -280,9 +280,9 @@ export default function CustomAudioTimeline({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Timeline Controls */}
-      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+    <div className="space-y-4 h-full">
+      {/* Timeline Controls - Fixed header */}
+      <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg flex-shrink-0">
         <div className="flex items-center space-x-3">
           <Button
             variant="outline"
@@ -316,9 +316,9 @@ export default function CustomAudioTimeline({
         </div>
       </div>
 
-      {/* Timeline */}
-      <div ref={timelineRef} className="relative">
-        <div className="flex flex-col space-y-2">
+      {/* Timeline - Scrollable content */}
+      <div ref={timelineRef} className="relative flex-1 overflow-y-auto">
+        <div className="flex flex-col space-y-2 pb-4">
           {segments.map((segment, index) => (
             <div key={`segment-${segment.id}-${index}`} className="relative">
               {/* Cursor indicator */}
@@ -452,29 +452,43 @@ export default function CustomAudioTimeline({
         </div>
       </div>
 
-      {/* Cursor Controls */}
-      <div className="flex items-center justify-center space-x-2 p-2 bg-gray-50 rounded">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => handleCursorMove(cursor.position - 1)}
-          disabled={cursor.position <= 0}
-        >
-          ← Prev
-        </Button>
-        
-        <span className="text-sm font-medium px-3">
-          Position: {cursor.position}
-        </span>
-        
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => handleCursorMove(cursor.position + 1)}
-          disabled={cursor.position >= segments.length}
-        >
-          Next →
-        </Button>
+      {/* Cursor Controls and Keyboard Shortcuts */}
+      <div className="space-y-2 flex-shrink-0">
+        <div className="flex items-center justify-center space-x-2 p-2 bg-gray-50 rounded">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleCursorMove(cursor.position - 1)}
+            disabled={cursor.position <= 0}
+          >
+            ← Prev
+          </Button>
+          
+          <span className="text-sm font-medium px-3">
+            Position: {cursor.position}
+          </span>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleCursorMove(cursor.position + 1)}
+            disabled={cursor.position >= segments.length}
+          >
+            Next →
+          </Button>
+        </div>
+
+        {/* Keyboard Shortcuts Help */}
+        {isCustomMode && (
+          <div className="text-xs text-gray-600 bg-blue-50 p-2 rounded border border-blue-200">
+            <div className="font-medium mb-1">Keyboard Shortcuts (focus a chunk first):</div>
+            <div className="space-y-0.5">
+              <div><kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Alt + ←</kbd> Merge with previous chunk</div>
+              <div><kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Alt + →</kbd> Merge with next chunk</div>
+              <div><kbd className="px-1 py-0.5 bg-gray-200 rounded text-xs">Alt + X</kbd> Split chunk in half</div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

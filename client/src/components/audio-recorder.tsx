@@ -663,38 +663,52 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
               isRecording={isRecording}
             />
 
-            {/* Content based on current view */}
-            {currentView === 'chunks' ? (
-              transcription.segments && transcription.segments.length > 0 ? (
-                <CustomAudioTimeline
+            {/* Text-to-Speech Player - Always visible when segments exist */}
+            {transcription.segments && transcription.segments.length > 0 && (
+              <div className="max-h-[25vh] overflow-y-auto">
+                <TextToSpeechPlayer
                   segments={transcription.segments}
-                  onSegmentsReorder={handleSegmentsReorder}
-                  onInsertAt={handleInsertAt}
-                  onPlayFromPosition={handleTimelinePlayFromPosition}
-                  onCursorPositionChange={setTimelineCursorPosition}
-                  isPlaying={isPlayingFromCursor}
-                  currentPlayPosition={timelineCursorPosition}
-                  isCustomMode={true}
+                  isVisible={true}
+                  onClose={() => {}}
+                  onCurrentSegmentChange={handleTextToSpeechSegmentChange}
                 />
-              ) : (
-                <div className="text-center text-muted-foreground py-8">
-                  No audio segments available. Start recording or upload a file.
-                </div>
-              )
-            ) : (
-              audioBlob && (
-                <AudioWaveformView
-                  segments={transcription.segments || []}
-                  audioBlob={audioBlob}
-                  isRecording={isRecording}
-                  audioLevel={audioLevel}
-                  onPlayFromPosition={handleWaveformPlayFromPosition}
-                  onInsertAt={handleWaveformInsertAt}
-                  onSegmentSelect={handleSegmentSelect}
-                  selectedSegmentIndex={selectedSegmentIndex}
-                />
-              )
+              </div>
             )}
+
+            {/* Content based on current view with proper scrolling */}
+            <div className="max-h-[50vh] overflow-y-auto">
+              {currentView === 'chunks' ? (
+                transcription.segments && transcription.segments.length > 0 ? (
+                  <CustomAudioTimeline
+                    segments={transcription.segments}
+                    onSegmentsReorder={handleSegmentsReorder}
+                    onInsertAt={handleInsertAt}
+                    onPlayFromPosition={handleTimelinePlayFromPosition}
+                    onCursorPositionChange={setTimelineCursorPosition}
+                    isPlaying={isPlayingFromCursor}
+                    currentPlayPosition={timelineCursorPosition}
+                    isCustomMode={true}
+                  />
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    No audio segments available. Start recording or upload a file.
+                  </div>
+                )
+              ) : (
+                audioBlob && (
+                  <AudioWaveformView
+                    segments={transcription.segments || []}
+                    audioBlob={audioBlob}
+                    isRecording={isRecording}
+                    audioLevel={audioLevel}
+                    onPlayFromPosition={handleWaveformPlayFromPosition}
+                    onInsertAt={handleWaveformInsertAt}
+                    onSegmentSelect={handleSegmentSelect}
+                    selectedSegmentIndex={selectedSegmentIndex}
+                  />
+                )
+              )}
+            </div>
           </div>
         </Card>
       )}
@@ -757,16 +771,6 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           </p>
         )}
       </Card>
-
-      {/* Text-to-Speech Player */}
-      {speechPlayerVisible && (
-        <TextToSpeechPlayer
-          segments={currentSpeechSegments}
-          isVisible={speechPlayerVisible}
-          onClose={() => setSpeechPlayerVisible(false)}
-          onCurrentSegmentChange={handleTextToSpeechSegmentChange}
-        />
-      )}
     </div>
   );
 }

@@ -74,6 +74,8 @@ export default function Home() {
     } else {
       setShowCanvas(true);
     }
+    // Auto-close the layout controls after selection
+    setShowLayoutControls(false);
   };
 
   const getLayoutClasses = () => {
@@ -146,40 +148,56 @@ export default function Home() {
         {showLayoutControls && !isMobile && (
           <div className="flex items-center space-x-1 bg-white/95 backdrop-blur-sm rounded-md p-1 shadow-lg border">
             <Button
-              variant={layoutMode === 'split' ? "default" : "ghost"}
+              variant="ghost"
               size="sm"
               onClick={() => handleLayoutChange('split')}
-              className="h-7 px-2 text-xs"
+              className={`h-7 px-2 text-xs ${
+                layoutMode === 'split' 
+                  ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300' 
+                  : 'hover:bg-muted'
+              }`}
               title="Horizontal Split (Ctrl+2)"
             >
               <SplitSquareVertical className="h-3 w-3 mr-1" />
               Horizontal Split
             </Button>
             <Button
-              variant={layoutMode === 'vertical' ? "default" : "ghost"}
+              variant="ghost"
               size="sm"
               onClick={() => handleLayoutChange('vertical')}
-              className="h-7 px-2 text-xs"
+              className={`h-7 px-2 text-xs ${
+                layoutMode === 'vertical' 
+                  ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300' 
+                  : 'hover:bg-muted'
+              }`}
               title="Vertical Split (Ctrl+4)"
             >
               <SplitSquareHorizontal className="h-3 w-3 mr-1" />
               Vertical Split
             </Button>
             <Button
-              variant={layoutMode === 'chat-full' ? "default" : "ghost"}
+              variant="ghost"
               size="sm"
               onClick={() => handleLayoutChange('chat-full')}
-              className="h-7 px-2 text-xs"
+              className={`h-7 px-2 text-xs ${
+                layoutMode === 'chat-full' 
+                  ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300' 
+                  : 'hover:bg-muted'
+              }`}
               title="Chat Only (Ctrl+1)"
             >
               <PanelLeftClose className="h-3 w-3 mr-1" />
               Chat
             </Button>
             <Button
-              variant={layoutMode === 'canvas-full' ? "default" : "ghost"}
+              variant="ghost"
               size="sm"
               onClick={() => handleLayoutChange('canvas-full')}
-              className="h-7 px-2 text-xs"
+              className={`h-7 px-2 text-xs ${
+                layoutMode === 'canvas-full' 
+                  ? 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300' 
+                  : 'hover:bg-muted'
+              }`}
               title="Canvas Only (Ctrl+3)"
             >
               <PanelRightClose className="h-3 w-3 mr-1" />

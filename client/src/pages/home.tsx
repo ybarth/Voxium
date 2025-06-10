@@ -150,10 +150,10 @@ export default function Home() {
               size="sm"
               onClick={() => handleLayoutChange('split')}
               className="h-7 px-2 text-xs"
-              title="Split View (Ctrl+2)"
+              title="Horizontal Split (Ctrl+2)"
             >
               <SplitSquareVertical className="h-3 w-3 mr-1" />
-              Split
+              Horizontal Split
             </Button>
             <Button
               variant={layoutMode === 'vertical' ? "default" : "ghost"}

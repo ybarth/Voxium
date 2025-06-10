@@ -138,7 +138,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         
         const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
           ...seg,
-          id: `${Date.now()}-${index}`,
+          id: Date.now() + index,
           segmentIndex: insertIndex + index,
           isInserted: true,
           insertionType: insertionType
@@ -175,13 +175,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
         // First transcription or not in append mode
         const insertedSegments = newSegments.map((seg: AudioSegment, index: number) => ({
           ...seg,
-          id: `${Date.now()}-${index}`,
+          id: Date.now() + index,
           segmentIndex: index
         }));
         
         updatedSegments = [...allSegments, ...newSegments.map((seg: AudioSegment, index: number) => ({
           ...seg,
-          id: `${Date.now()}-${index}`,
+          id: Date.now() + index,
           segmentIndex: allSegments.length + index
         }))];
         
@@ -417,7 +417,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
 
     try {
       // Use the audio segment manager for precise playback
-      await playSegment(currentSegment.id.toString());
+      await playSegment(currentSegment.id);
       console.log(`Playing segment ${targetIndex + 1}: "${currentSegment.text}" (${currentSegment.startTime}s - ${currentSegment.endTime}s)`);
     } catch (error) {
       console.error('Error playing segment audio:', error);

@@ -36,59 +36,20 @@ export default function CustomAudioTimeline({
   console.log('CustomAudioTimeline render:', { isCustomMode, segmentsCount: segments.length });
   const [draggedSegment, setDraggedSegment] = useState<number | null>(null);
   const [dragOverPosition, setDragOverPosition] = useState<number | null>(null);
-  const [focusedSegment, setFocusedSegment] = useState<number | null>(null);
+
   const timelineRef = useRef<HTMLDivElement>(null);
   const chunkAnalyzer = new ChunkAnalyzer();
 
   const cursor = { position: currentPlayPosition, isVisible: true };
 
-  // Keyboard shortcuts for custom mode
-  useEffect(() => {
-    if (!isCustomMode) {
-      console.log('Custom mode disabled, no keyboard shortcuts');
-      return;
-    }
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      console.log('Key pressed:', e.key, 'Alt:', e.altKey, 'Focused segment:', focusedSegment);
-      
-      if (!e.altKey || focusedSegment === null) return;
-
-      switch (e.key) {
-        case 'ArrowLeft':
-          e.preventDefault();
-          console.log('Executing merge previous for segment', focusedSegment);
-          handleMergePrevious(focusedSegment);
-          break;
-        case 'ArrowRight':
-          e.preventDefault();
-          console.log('Executing merge next for segment', focusedSegment);
-          handleMergeNext(focusedSegment);
-          break;
-        case 'x':
-        case 'X':
-          e.preventDefault();
-          console.log('Executing split for segment', focusedSegment);
-          handleSplitSegment(focusedSegment);
-          break;
-      }
-    };
-
-    console.log('Attaching keyboard shortcuts for custom mode');
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      console.log('Removing keyboard shortcuts');
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isCustomMode, focusedSegment, segments]);
 
   const handleCursorMove = (newPosition: number) => {
     const clampedPosition = Math.max(0, Math.min(newPosition, segments.length));
     onCursorPositionChange(clampedPosition);
   };
 
-  const handleSegmentFocus = (index: number) => {
-    setFocusedSegment(index);
+  const handleSegmentClick = (index: number) => {
     handleCursorMove(index);
   };
 
@@ -162,7 +123,6 @@ export default function CustomAudioTimeline({
       }));
 
       onSegmentsReorder(reorderedSegments);
-      setFocusedSegment(segmentIndex - 1);
       console.log(`Merged segment ${segmentIndex + 1} with previous segment`);
     }
   };
@@ -312,17 +272,17 @@ export default function CustomAudioTimeline({
                   draggedSegment === index && "opacity-50 rotate-1",
                   dragOverPosition === index && "ring-2 ring-blue-300",
                   currentPlayPosition === index && isPlaying && "ring-2 ring-green-400 bg-green-50",
-                  focusedSegment === index && isCustomMode && "ring-2 ring-purple-400 bg-purple-50"
+
                 )}
                 draggable
                 onDragStart={(e) => handleSegmentDragStart(index, e)}
                 onDragOver={(e) => handleSegmentDragOver(index, e)}
                 onDrop={(e) => handleSegmentDrop(index, e)}
-                onClick={() => handleSegmentFocus(index)}
+                onClick={() => handleSegmentClick(index)}
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
-                    handleSegmentFocus(index);
+                    handleSegmentClick(index);
                   }
                 }}
               >
@@ -335,11 +295,7 @@ export default function CustomAudioTimeline({
                       <span className="text-xs text-gray-400">
                         {segment.confidence ? `${Math.round(segment.confidence * 100)}% confidence` : ''}
                       </span>
-                      {focusedSegment === index && isCustomMode && (
-                        <span className="text-xs text-purple-600 bg-purple-100 px-2 py-1 rounded">
-                          Focused
-                        </span>
-                      )}
+
                     </div>
                     
                     <p className="text-sm text-gray-800 leading-relaxed">

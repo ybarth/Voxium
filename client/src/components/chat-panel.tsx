@@ -27,8 +27,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
   const [inputAreaExpanded, setInputAreaExpanded] = useState(false);
   const [messagesHeight, setMessagesHeight] = useState<'normal' | 'expanded' | 'compact'>('normal');
   const [showTextInput, setShowTextInput] = useState(true);
-  const [inputAreaHeight, setInputAreaHeight] = useState(45); // percentage
-  const [isDragging, setIsDragging] = useState(false);
+  const [inputAreaHeight, setInputAreaHeight] = useState(300); // pixels
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
 
@@ -70,8 +69,8 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
       return { height: '40vh' };
     }
     
-    // Use custom height when set
-    return { height: `${inputAreaHeight}vh` };
+    // Use custom height in pixels
+    return { height: `${inputAreaHeight}px`, minHeight: '200px', maxHeight: '80vh' };
   };
 
   // Fetch messages for current conversation
@@ -126,38 +125,13 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
     }
   };
 
-  const handleResizeStart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-    
-    const startY = e.clientY;
-    const startHeight = inputAreaHeight;
-    
-    const handleMouseMove = (e: MouseEvent) => {
-      const deltaY = startY - e.clientY; // Positive when dragging up
-      const heightChange = (deltaY / window.innerHeight) * 100; // Convert to percentage
-      const newHeight = Math.max(20, Math.min(80, startHeight + heightChange));
-      setInputAreaHeight(newHeight);
-    };
-
-    const handleMouseUp = () => {
-      setIsDragging(false);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-    };
-
-    document.body.style.cursor = 'ns-resize';
-    document.body.style.userSelect = 'none';
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+  const adjustHeight = (delta: number) => {
+    const newHeight = Math.max(200, Math.min(800, inputAreaHeight + delta));
+    setInputAreaHeight(newHeight);
   };
 
-  const adjustHeight = (delta: number) => {
-    const newHeight = Math.max(20, Math.min(80, inputAreaHeight + delta));
-    setInputAreaHeight(newHeight);
+  const setPresetHeight = (height: number) => {
+    setInputAreaHeight(height);
   };
 
   return (
@@ -236,42 +210,63 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
         className="border-t rounded-none bg-white border-l-0 border-r-0 border-b-0 shrink-0 transition-all duration-300 relative"
         style={getInputContainerStyle()}
       >
-        {/* Resize Handle */}
-        <div 
-          className={`absolute top-0 left-0 right-0 h-4 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group ${
-            isDragging ? 'bg-primary/30' : ''
-          } select-none`}
-          onMouseDown={handleResizeStart}
-          title="Drag to resize input area"
-          style={{ zIndex: 20 }}
-        >
-          <GripHorizontal className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors pointer-events-none" />
+        {/* Resize Controls */}
+        <div className="absolute top-0 left-0 right-0 h-8 bg-muted/20 border-b border-border flex items-center justify-between px-2" style={{ zIndex: 20 }}>
+          <div className="flex items-center space-x-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => adjustHeight(-50)}
+              className="h-6 w-6 p-0"
+              title="Decrease height"
+            >
+              <Minus className="w-3 h-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => adjustHeight(50)}
+              className="h-6 w-6 p-0"
+              title="Increase height"
+            >
+              <Plus className="w-3 h-3" />
+            </Button>
+          </div>
+          
+          <div className="flex items-center space-x-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setPresetHeight(250)}
+              className="h-6 px-2 text-xs"
+              title="Small size"
+            >
+              S
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setPresetHeight(350)}
+              className="h-6 px-2 text-xs"
+              title="Medium size"
+            >
+              M
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setPresetHeight(500)}
+              className="h-6 px-2 text-xs"
+              title="Large size"
+            >
+              L
+            </Button>
+          </div>
+          
+          <span className="text-xs text-muted-foreground">{inputAreaHeight}px</span>
         </div>
 
-        {/* Size Controls */}
-        <div className="absolute top-1 right-2 flex items-center space-x-1 z-10">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => adjustHeight(-5)}
-            className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
-            title="Decrease height"
-          >
-            <Minus className="w-2 h-2" />
-          </Button>
-          <span className="text-xs text-muted-foreground px-1">{Math.round(inputAreaHeight)}%</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => adjustHeight(5)}
-            className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
-            title="Increase height"
-          >
-            <Plus className="w-2 h-2" />
-          </Button>
-        </div>
-
-        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-6">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-10">
           {/* Text Input Toggle Button */}
           <div className="flex items-center mb-2">
             <Button 

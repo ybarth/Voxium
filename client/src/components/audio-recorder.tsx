@@ -71,6 +71,11 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [showViewSection, setShowViewSection] = useState(true);
   const [showChunkingParams, setShowChunkingParams] = useState(true);
   
+  // Text-to-speech state
+  const [speechPlayerVisible, setSpeechPlayerVisible] = useState(false);
+  const [currentSpeechSegments, setCurrentSpeechSegments] = useState<AudioSegment[]>([]);
+  const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
+  
   // Use audio blob from hook, but maintain local state for file uploads
   const audioBlob = hookAudioBlob || selectedFile;
 
@@ -317,6 +322,17 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const handleViewChange = (view: ViewMode) => {
     setCurrentView(view);
     console.log('Switched to view:', view);
+  };
+
+  const handleTextToSpeechSegmentChange = (segmentIndex: number) => {
+    setCurrentSegmentIndex(segmentIndex);
+  };
+
+  const handleOpenTextToSpeech = () => {
+    if (transcription?.segments && transcription.segments.length > 0) {
+      setCurrentSpeechSegments(transcription.segments);
+      setSpeechPlayerVisible(true);
+    }
   };
 
   const handleSegmentSelect = (segmentIndex: number) => {
@@ -708,6 +724,15 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                     {transcription.segments?.length || 0} segments
                   </span>
                 )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOpenTextToSpeech}
+                  disabled={disabled || isTranscribing || !transcription.segments?.length}
+                  className="text-xs"
+                >
+                  Listen
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"

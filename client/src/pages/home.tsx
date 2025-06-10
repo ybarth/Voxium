@@ -207,25 +207,6 @@ export default function Home() {
         )}
       </div>
 
-      {/* Layout Toggle Button - At Top Between Panels */}
-      {(layoutMode === 'split' || layoutMode === 'vertical') && !isMobile && (
-        <div className="absolute top-16 left-1/2 transform -translate-x-1/2 z-40">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleLayoutChange(layoutMode === 'split' ? 'vertical' : 'split')}
-            className="h-8 w-8 p-0 bg-white/95 hover:bg-white shadow-md border-2"
-            title={layoutMode === 'split' ? 'Switch to vertical layout' : 'Switch to horizontal layout'}
-          >
-            {layoutMode === 'split' ? (
-              <ArrowUpDown className="w-4 h-4" />
-            ) : (
-              <ArrowLeftRight className="w-4 h-4" />
-            )}
-          </Button>
-        </div>
-      )}
-
       <div className={getLayoutClasses()}>
         {/* Chat Panel */}
         <div className={getChatClasses()}>

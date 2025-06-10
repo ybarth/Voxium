@@ -757,6 +757,16 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
           </p>
         )}
       </Card>
+
+      {/* Text-to-Speech Player */}
+      {speechPlayerVisible && (
+        <TextToSpeechPlayer
+          segments={currentSpeechSegments}
+          isVisible={speechPlayerVisible}
+          onClose={() => setSpeechPlayerVisible(false)}
+          onCurrentSegmentChange={handleTextToSpeechSegmentChange}
+        />
+      )}
     </div>
   );
 }

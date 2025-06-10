@@ -16,7 +16,8 @@ import {
   ChevronRight,
   Zap,
   Scissors,
-  Merge
+  Merge,
+  RotateCcw
 } from "lucide-react";
 import { EnhancedSpeechEngine, type SpeedPreset } from "@/lib/enhanced-speech-engine";
 import type { AudioSegment } from "@shared/schema";
@@ -27,6 +28,8 @@ interface TextToSpeechPlayerProps {
   onClose: () => void;
   onCurrentSegmentChange?: (segmentIndex: number) => void;
   onSegmentsReorder?: (newSegments: AudioSegment[]) => void;
+  onPlaySegmentBack?: (segmentIndex: number) => void;
+  onReanalyzeSegment?: (segmentIndex: number) => void;
 }
 
 interface VoiceSettings {
@@ -36,7 +39,7 @@ interface VoiceSettings {
   volume: number;
 }
 
-export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange, onSegmentsReorder }: TextToSpeechPlayerProps) {
+export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange, onSegmentsReorder, onPlaySegmentBack, onReanalyzeSegment }: TextToSpeechPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -336,6 +339,18 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
 
   const handleVolumeChange = (value: number[]) => {
     setVoiceSettings(prev => ({ ...prev, volume: value[0] }));
+  };
+
+  const handlePlaySegmentBack = (segmentIndex: number) => {
+    if (onPlaySegmentBack) {
+      onPlaySegmentBack(segmentIndex);
+    }
+  };
+
+  const handleReanalyzeSegment = (segmentIndex: number) => {
+    if (onReanalyzeSegment) {
+      onReanalyzeSegment(segmentIndex);
+    }
   };
 
   // WPM conversion utilities (assuming base reading speed of 150 WPM)
@@ -725,6 +740,35 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                   >
                     {segment.confidence}%
                   </Badge>
+                  {/* Primary action buttons */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onPlaySegmentBack) {
+                        onPlaySegmentBack(index);
+                      }
+                    }}
+                    className="w-6 h-6 p-0 hover:bg-blue-100"
+                    title="Play segment back"
+                  >
+                    <Play className="w-3 h-3" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onReanalyzeSegment) {
+                        onReanalyzeSegment(index);
+                      }
+                    }}
+                    className="w-6 h-6 p-0 hover:bg-purple-100"
+                    title="Reanalyze segment"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </Button>
                   {/* Edit buttons */}
                   <Button
                     variant="ghost"

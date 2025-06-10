@@ -30,6 +30,7 @@ interface TextToSpeechPlayerProps {
   onSegmentsReorder?: (newSegments: AudioSegment[]) => void;
   onPlaySegmentBack?: (segmentIndex: number) => void;
   onReanalyzeSegment?: (segmentIndex: number) => void;
+  currentSegmentIndex?: number;
 }
 
 interface VoiceSettings {
@@ -39,9 +40,9 @@ interface VoiceSettings {
   volume: number;
 }
 
-export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange, onSegmentsReorder, onPlaySegmentBack, onReanalyzeSegment }: TextToSpeechPlayerProps) {
+export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCurrentSegmentChange, onSegmentsReorder, onPlaySegmentBack, onReanalyzeSegment, currentSegmentIndex: externalCurrentSegmentIndex }: TextToSpeechPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
+  const currentSegmentIndex = externalCurrentSegmentIndex ?? 0;
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [enhancedEngine, setEnhancedEngine] = useState<EnhancedSpeechEngine | null>(null);
@@ -130,7 +131,6 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
 
     try {
       setIsPlaying(true);
-      setCurrentSegmentIndex(segmentIndex);
       onCurrentSegmentChange?.(segmentIndex);
 
       // Speak using enhanced engine with 6x speed support
@@ -172,16 +172,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
 
   const handlePrevious = () => {
     const prevIndex = Math.max(0, currentSegmentIndex - 1);
-    setCurrentSegmentIndex(prevIndex);
     onCurrentSegmentChange?.(prevIndex);
-    
-    // Auto-scroll to the segment
-    setTimeout(() => {
-      segmentRefs.current[prevIndex]?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      });
-    }, 50);
     
     if (isPlaying) {
       speakSegment(prevIndex);
@@ -190,16 +181,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
 
   const handleNext = () => {
     const nextIndex = Math.min(segments.length - 1, currentSegmentIndex + 1);
-    setCurrentSegmentIndex(nextIndex);
     onCurrentSegmentChange?.(nextIndex);
-    
-    // Auto-scroll to the segment
-    setTimeout(() => {
-      segmentRefs.current[nextIndex]?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      });
-    }, 50);
     
     if (isPlaying) {
       speakSegment(nextIndex);
@@ -207,16 +189,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
   };
 
   const handleSegmentClick = (index: number) => {
-    setCurrentSegmentIndex(index);
     onCurrentSegmentChange?.(index);
-    
-    // Auto-scroll to the segment
-    setTimeout(() => {
-      segmentRefs.current[index]?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      });
-    }, 50);
     
     if (isPlaying) {
       speakSegment(index);
@@ -296,7 +269,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       
       // Adjust current index if needed
       if (currentSegmentIndex >= segmentIndex) {
-        setCurrentSegmentIndex(Math.max(0, currentSegmentIndex - 1));
+        onCurrentSegmentChange?.(Math.max(0, currentSegmentIndex - 1));
       }
     }
   };

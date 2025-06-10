@@ -263,14 +263,10 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
             </Button>
           </div>
           
-          <span className="text-xs text-muted-foreground">{inputAreaHeight}px</span>
+          <span className="text-xs text-muted-foreground">{inputAreaHeight}</span>
         </div>
 
         <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-10">
-          {/* Debug Info */}
-          <div className="text-xs text-red-500 mb-2">
-            Debug: Height={inputAreaHeight}px, ConvID={conversationId}, Mobile={String(isMobile)}
-          </div>
           
           {/* Text Input Toggle Button */}
           <div className="flex items-center mb-2">

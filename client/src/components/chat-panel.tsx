@@ -263,41 +263,7 @@ export default function ChatPanel({ conversationId, onConversationChange, onTogg
           className="border-t rounded-none bg-white border-l-0 border-r-0 border-b-0 shrink-0 transition-all duration-300 relative"
           style={{ height: `${inputAreaHeight}%` }}
         >
-        {/* Resize Handle */}
-        <div 
-          className={`absolute top-0 left-0 right-0 h-2 bg-muted/30 hover:bg-muted/50 cursor-ns-resize flex items-center justify-center group ${
-            isDraggingInput ? 'bg-primary/30' : ''
-          }`}
-          onMouseDown={handleInputResizeStart}
-          title="Drag to resize input area"
-        >
-          <GripHorizontal className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
-        </div>
-
-        {/* Size Controls */}
-        <div className="absolute top-1 right-2 flex items-center space-x-1 z-10">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => adjustInputHeight(-5)}
-            className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
-            title="Decrease height"
-          >
-            <Minus className="w-2 h-2" />
-          </Button>
-          <span className="text-xs text-muted-foreground px-1">{Math.round(inputAreaHeight)}%</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => adjustInputHeight(5)}
-            className="h-4 w-4 p-0 opacity-50 hover:opacity-100"
-            title="Increase height"
-          >
-            <Plus className="w-2 h-2" />
-          </Button>
-        </div>
-
-        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col pt-8">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 h-full flex flex-col">
           {/* Text Input Toggle Button */}
           <div className="flex items-center mb-2">
             <Button 

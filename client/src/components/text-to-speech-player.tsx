@@ -771,7 +771,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                         onPlaySegmentBack(index);
                       }
                     }}
-                    className="w-6 h-6 p-0 hover:bg-blue-100"
+                    className="w-6 h-6 p-0 text-black hover:text-white hover:bg-black"
                     title="Play segment back"
                   >
                     <Play className="w-3 h-3" />
@@ -785,7 +785,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                         onReanalyzeSegment(index);
                       }
                     }}
-                    className="w-6 h-6 p-0 hover:bg-purple-100"
+                    className="w-6 h-6 p-0 text-black hover:text-white hover:bg-black"
                     title="Reanalyze segment"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -798,7 +798,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                       e.stopPropagation();
                       handleSplitSegment(index);
                     }}
-                    className="w-6 h-6 p-0 hover:bg-blue-100"
+                    className="w-6 h-6 p-0 text-black hover:text-white hover:bg-black"
                     title="Split segment"
                   >
                     <Scissors className="w-3 h-3" />
@@ -811,7 +811,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
                         e.stopPropagation();
                         handleMergeWithNext(index);
                       }}
-                      className="w-6 h-6 p-0 hover:bg-green-100"
+                      className="w-6 h-6 p-0 text-black hover:text-white hover:bg-black"
                       title="Merge with next"
                     >
                       <Merge className="w-3 h-3" />

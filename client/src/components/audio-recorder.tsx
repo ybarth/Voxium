@@ -354,7 +354,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
             variant="ghost"
             size="sm"
             onClick={() => setShowInterfaceControls(true)}
-            className="h-8 px-3 flex items-center space-x-2"
+            className="h-8 px-3 flex items-center space-x-2 bg-muted/40 hover:bg-muted/60 border border-muted"
             title="Open interface controls"
           >
             <Settings className="h-3 w-3" />

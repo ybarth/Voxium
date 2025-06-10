@@ -69,7 +69,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
   const [showRecordingTabs, setShowRecordingTabs] = useState(true);
   const [showVoiceRecording, setShowVoiceRecording] = useState(true);
   const [showViewSection, setShowViewSection] = useState(true);
-  const [showChunkingParams, setShowChunkingParams] = useState(true);
+  const [showChunkingParams, setShowChunkingParams] = useState(false);
   
   // Text-to-speech state
   const [speechPlayerVisible, setSpeechPlayerVisible] = useState(false);

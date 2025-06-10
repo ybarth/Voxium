@@ -44,7 +44,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
 
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings>({
     voiceId: '',
-    rate: 1.0,
+    rate: 6.0, // 900 WPM default (6x speed)
     pitch: 1.0,
     volume: 0.8
   });

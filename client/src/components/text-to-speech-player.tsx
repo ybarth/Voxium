@@ -262,7 +262,7 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
       const mergedSegment: AudioSegment = {
         ...previousSegment,
         text: `${previousSegment.text} ${currentSegment.text}`.trim(),
-        id: `${previousSegment.id}-merged-${currentSegment.id}`
+        id: Math.floor(Math.random() * 1000000)
       };
       
       // Replace both segments with merged one
@@ -702,24 +702,55 @@ export default function TextToSpeechPlayer({ segments, isVisible, onClose, onCur
           {segments.map((segment, index) => (
             <div
               key={`tts-segment-${segment.id}-${index}`}
-              onClick={() => handleSegmentClick(index)}
-              className={`p-2 rounded-lg border cursor-pointer transition-all ${
+              className={`p-2 rounded-lg border transition-all ${
                 index === currentSegmentIndex
                   ? 'bg-blue-100 border-blue-300 shadow-sm'
                   : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-900 truncate flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span 
+                  className="text-sm text-gray-900 flex-1 cursor-pointer"
+                  onClick={() => handleSegmentClick(index)}
+                >
                   {segment.text}
                 </span>
-                <Badge 
-                  variant={segment.confidence >= 90 ? "default" : 
-                          segment.confidence >= 75 ? "secondary" : "destructive"}
-                  className="text-xs ml-2"
-                >
-                  {segment.confidence}%
-                </Badge>
+                <div className="flex items-center gap-1">
+                  <Badge 
+                    variant={segment.confidence >= 90 ? "default" : 
+                            segment.confidence >= 75 ? "secondary" : "destructive"}
+                    className="text-xs"
+                  >
+                    {segment.confidence}%
+                  </Badge>
+                  {/* Edit buttons */}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSplitSegment(index);
+                    }}
+                    className="w-6 h-6 p-0 hover:bg-blue-100"
+                    title="Split segment"
+                  >
+                    <Scissors className="w-3 h-3" />
+                  </Button>
+                  {index < segments.length - 1 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleMergeWithNext(index);
+                      }}
+                      className="w-6 h-6 p-0 hover:bg-green-100"
+                      title="Merge with next"
+                    >
+                      <Merge className="w-3 h-3" />
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           ))}

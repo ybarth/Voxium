@@ -674,6 +674,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   isVisible={true}
                   onClose={() => {}}
                   onCurrentSegmentChange={handleTextToSpeechSegmentChange}
+                  onSegmentsReorder={handleSegmentsReorder}
                 />
               </div>
             )}

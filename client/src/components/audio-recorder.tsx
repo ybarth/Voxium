@@ -338,13 +338,15 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     }
   };
 
-  const handlePlaySegmentBack = async () => {
+  const handlePlaySegmentBack = async (segmentIndex?: number) => {
     if (!audioBlob || !transcription?.segments || transcription.segments.length === 0) {
       console.warn('No audio or segments available for playback');
       return;
     }
 
-    const currentSegment = transcription.segments[currentSegmentIndex] || transcription.segments[0];
+    // Use provided index or fall back to current segment
+    const targetIndex = segmentIndex !== undefined ? segmentIndex : currentSegmentIndex;
+    const currentSegment = transcription.segments[targetIndex] || transcription.segments[0];
     if (!currentSegment) {
       console.warn('No segment selected for playback');
       return;
@@ -369,7 +371,7 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
       // Play only the segment portion
       source.start(0, startTime, duration);
       
-      console.log(`Playing currently reading segment ${currentSegmentIndex + 1}: "${currentSegment.text}" (${startTime}s - ${endTime}s)`);
+      console.log(`Playing segment ${targetIndex + 1}: "${currentSegment.text}" (${startTime}s - ${endTime}s)`);
     } catch (error) {
       console.error('Error playing segment audio:', error);
     }
@@ -379,6 +381,17 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
     setSelectedSegmentIndex(segmentIndex);
     setTimelineCursorPosition(segmentIndex);
     console.log('Selected segment:', segmentIndex);
+  };
+
+  const handleReanalyzeSegment = (segmentIndex: number) => {
+    if (!transcription?.segments) {
+      console.log('No segments available for reanalysis');
+      return;
+    }
+
+    console.log('Reanalyzing segment:', segmentIndex);
+    // Trigger a reanalysis of the entire transcription with current chunking settings
+    handleReanalyzeTranscription();
   };
 
   const handleWaveformPlayFromPosition = (position: number) => {
@@ -713,6 +726,8 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   onClose={() => {}}
                   onCurrentSegmentChange={handleTextToSpeechSegmentChange}
                   onSegmentsReorder={handleSegmentsReorder}
+                  onPlaySegmentBack={handlePlaySegmentBack}
+                  onReanalyzeSegment={handleReanalyzeSegment}
                 />
               </div>
             )}

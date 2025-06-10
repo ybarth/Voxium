@@ -10,7 +10,6 @@ import FileUpload from "@/components/file-upload";
 import ChunkingParameters from "@/components/chunking-parameters";
 import LiveAudioVisualization from "@/components/live-audio-visualization";
 import TextToSpeechPlayer from "@/components/text-to-speech-player";
-import RecordingWaveform from "@/components/recording-waveform";
 import AudioTimeline from "@/components/audio-timeline";
 import CustomAudioTimeline from "@/components/custom-audio-timeline";
 import AudioWaveformView from "@/components/audio-waveform-view";
@@ -607,16 +606,13 @@ export default function AudioRecorder({ onSendMessage, disabled }: AudioRecorder
                   </div>
                 </div>
 
-                {/* Recording Waveform Animation */}
-                <RecordingWaveform 
-                  isRecording={isRecording}
-                  audioLevel={audioLevel}
-                  isPaused={isPaused}
-                />
-
                 {/* Live visualization */}
                 <div className="mb-2">
-                  <LiveAudioVisualization segments={liveSegments} />
+                  <LiveAudioVisualization 
+                    segments={liveSegments} 
+                    currentAudioLevel={audioLevel}
+                    isRecording={isRecording}
+                  />
                 </div>
 
                 {/* Recording Controls */}

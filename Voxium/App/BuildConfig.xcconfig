@@ -1,0 +1,11 @@
+// BuildConfig.xcconfig
+// Voxium – Phase 1 Foundation
+// Xcode build configuration
+
+CURRENT_PROJECT_VERSION = 1
+MARKETING_VERSION = 0.1.0
+PRODUCT_BUNDLE_IDENTIFIER = com.voxium.app
+PRODUCT_NAME = Voxium
+SWIFT_VERSION = 6.0
+MACOSX_DEPLOYMENT_TARGET = 15.0
+ARCHS = arm64

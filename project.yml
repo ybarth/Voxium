@@ -1,0 +1,52 @@
+name: Voxium
+options:
+  bundleIdPrefix: com.voxium
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+  defaultConfig: Debug
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    PRODUCT_BUNDLE_IDENTIFIER: com.voxium.app
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    INFOPLIST_FILE: Voxium/Info.plist
+    CODE_SIGN_ENTITLEMENTS: Voxium/Voxium.entitlements
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_APP_SANDBOX: NO
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_STRICT_CONCURRENCY: complete
+  configs:
+    Debug:
+      SWIFT_OPTIMIZATION_LEVEL: -Onone
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: -O
+
+targets:
+  Voxium:
+    type: application
+    platform: macOS
+    sources:
+      - path: Voxium
+        excludes:
+          - "**/*.xcconfig"
+          - Info.plist
+          - Voxium.entitlements
+    settings:
+      base:
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
+        COMBINE_HIDPI_IMAGES: YES
+    info:
+      path: Voxium/Info.plist
+    entitlements:
+      path: Voxium/Voxium.entitlements
+    dependencies: []
+    scheme:
+      testTargets: []
+      gatherCoverageData: false
